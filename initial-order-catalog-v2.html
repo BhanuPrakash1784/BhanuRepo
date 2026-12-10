@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RideSafe — Initial Order Catalog</title>
+<style>
+  :root {
+    --accent: #e63000;
+    --dark:   #1a1a1a;
+    --mid:    #444;
+    --light:  #f7f7f7;
+    --border: #e0e0e0;
+    --green:  #1e7e34;
+    --yellow: #856404;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; color: var(--dark); background: #fff; }
+
+  header {
+    background: var(--dark); color: #fff;
+    padding: 20px 32px; display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  header h1 { font-size: 22px; letter-spacing: 1px; }
+  header h1 span { color: var(--accent); }
+  header .meta { text-align: right; font-size: 11px; opacity: .75; line-height: 1.7; }
+
+  main { padding: 24px 32px; }
+
+  /* ── Progress bar ── */
+  .steps {
+    display: flex; gap: 0; margin-bottom: 28px;
+    border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+  }
+  .step {
+    flex: 1; padding: 10px 12px; text-align: center; font-size: 11px;
+    background: var(--light); color: #999; border-right: 1px solid var(--border);
+  }
+  .step:last-child { border-right: none; }
+  .step.done   { background: #d4edda; color: var(--green); font-weight: 600; }
+  .step.active { background: var(--accent); color: #fff; font-weight: 700; }
+  .step .num   { font-size: 16px; font-weight: 700; display: block; margin-bottom: 2px; }
+
+  /* ── Category block ── */
+  .category { margin-bottom: 24px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+
+  .cat-header {
+    background: var(--dark); color: #fff;
+    padding: 10px 16px; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; user-select: none;
+  }
+  .cat-header:hover { background: #2e2e2e; }
+  .cat-header h2 { font-size: 13px; letter-spacing: .4px; }
+  .cat-header .cat-meta { font-size: 11px; opacity: .7; }
+  .cat-budget { color: #ffccbb !important; font-weight: 600; opacity: 1 !important; }
+  .cat-prio { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 10px; font-weight: 700; margin-left: 3px; vertical-align: middle; }
+  .cat-prio.a { background: #1e7e34; color: #fff; }
+  .cat-prio.b { background: #856404; color: #fff; }
+  .cat-prio.c { background: #555; color: #fff; }
+
+  .toggle-arrow {
+    flex-shrink: 0; margin-right: 4px;
+    font-size: 10px; opacity: .8;
+    transition: transform 0.2s ease;
+    display: inline-block;
+  }
+  .is-collapsed .toggle-arrow { transform: rotate(-90deg); }
+
+  /* ── Brands table ── */
+  .brands-table {
+    width: 100%; border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .brands-table col.c-no     { width: 36px; }
+  .brands-table col.c-brand  { width: 140px; }
+  .brands-table col.c-origin { width: 130px; }
+  .brands-table col.c-tier   { width: 110px; }
+  .brands-table col.c-price  { width: 150px; }
+  .brands-table col.c-margin { width: 100px; }
+  .brands-table col.c-models { width: 72px; }
+
+  .brands-table thead tr { background: #f0f0f0; }
+  .brands-table th {
+    padding: 8px 10px; text-align: left; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .4px; color: var(--mid);
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brands-table th.right, .brands-table td.right { text-align: right; }
+  .brands-table th.center, .brands-table td.center { text-align: center; }
+  .brands-table td {
+    padding: 9px 10px; border-bottom: 1px solid var(--border);
+    vertical-align: middle; overflow: hidden;
+  }
+  .brands-table tr:last-child td { border-bottom: none; }
+  .brands-table tr:hover td { background: #fafafa; }
+
+  .brand-name { font-weight: 700; font-size: 13px; }
+
+  /* ── Tier badges ── */
+  .tier {
+    display: inline-block; padding: 2px 9px; border-radius: 10px;
+    font-size: 10px; font-weight: 700; white-space: nowrap;
+  }
+  .tier-budget  { background: #d4edda; color: #155724; }
+  .tier-mid     { background: #fff3cd; color: #856404; }
+  .tier-premium { background: #d1ecf1; color: #0c5460; }
+  .tier-luxury  { background: #f8d7da; color: #721c24; }
+
+  /* ── Margin display ── */
+  .margin-high { color: var(--green); font-weight: 700; }
+  .margin-mid  { color: var(--yellow); font-weight: 700; }
+  .margin-low  { color: var(--accent); font-weight: 700; }
+
+  .models-count {
+    display: inline-block; background: var(--accent); color: #fff;
+    border-radius: 10px; padding: 1px 7px; font-size: 10px; font-weight: 700;
+  }
+
+  /* ── Brand block (models view) ── */
+  .category { counter-reset: brand-num; }
+  .brand-block { border-top: 1px solid var(--border); counter-increment: brand-num; }
+  .brand-header {
+    background: #1c3252; color: #fff;
+    padding: 8px 14px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer; user-select: none;
+  }
+  .brand-header:hover { background: #243e66; }
+  .brand-header::before {
+    content: counter(brand-num, decimal-leading-zero);
+    font-size: 11px; color: #8bbde0; font-weight: 700; min-width: 18px; flex-shrink: 0;
+  }
+  .brand-header .bh-name { font-weight: 700; font-size: 13px; min-width: 120px; }
+  .brand-header .bh-meta { font-size: 11px; color: #bbb; flex: 1; }
+  .brand-header .bh-count { font-size: 11px; color: #bbb; }
+  .brand-header .bh-alloc {
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+    color: #1a4731; background: #d1fae5;
+    border: 1px solid #6ee7b7; border-radius: 3px; padding: 2px 8px;
+    margin-left: 4px;
+  }
+
+  /* ── Models table ── */
+  .models-table {
+    width: 100%; border-collapse: collapse; table-layout: fixed;
+  }
+  .models-table col.m-no     { width: 26px; }
+  .models-table col.m-model  { width: 180px; }
+  .models-table col.m-type   { width: 110px; }
+  .models-table col.m-mrp    { width: 100px; }
+  .models-table col.m-dealer { width: 100px; }
+  .models-table col.m-sell   { width: 100px; }
+  .models-table col.m-margin { width: 65px;  }
+  .models-table col.m-qty    { width: 42px;  }
+  .models-table col.m-total  { width: 90px;  }
+  .m-sno { color: #aaa; font-size: 11px; text-align: right; padding-right: 6px !important; }
+  .qty-zero  { color: #ccc; }
+  .qty-alloc { font-weight: 700; }
+  .row-alloc td { background: #f5fff5 !important; }
+  .brand-subtotal td { background: #eef2ff; font-weight: 600; font-size: 11px; color: #2a3a6a; border-top: 1px solid #c8d0e8; }
+  .brand-sep td { background: #f0f4f9; font-weight: 600; font-size: 10px; color: #5a6a8a; padding: 3px 8px; border-top: 1px solid #d8e0ec; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  .models-table thead tr { background: #f0f0f0; }
+  .models-table th {
+    padding: 6px 10px; font-size: 10px; text-transform: uppercase;
+    letter-spacing: .4px; color: var(--mid); text-align: left;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .models-table th.r, .models-table td.r { text-align: right; }
+  .models-table td {
+    padding: 6px 10px; border-bottom: 1px solid #f0f0f0;
+    font-size: 12px; vertical-align: middle; overflow: hidden;
+  }
+  .models-table tr:last-child td { border-bottom: none; }
+  .models-table tr:hover td { background: #f5faff; }
+  .models-table tr:nth-child(even) td { background: #fafafa; }
+  .models-table tr:nth-child(even):hover td { background: #f5faff; }
+
+  .type-tag {
+    display: inline-block; padding: 1px 6px; border-radius: 3px;
+    font-size: 10px; font-weight: 600; white-space: nowrap;
+  }
+  .t-full    { background: #cce5ff; color: #004085; }
+  .t-open    { background: #d4edda; color: #155724; }
+  .t-flipup  { background: #fff3cd; color: #856404; }
+  .t-dual    { background: #f8d7da; color: #721c24; }
+  .t-offroad { background: #e2d9f3; color: #432874; }
+  /* Jacket types */
+  .t-mesh    { background: #d1f0eb; color: #0d6e59; }
+  .t-tour    { background: #cfe2ff; color: #084298; }
+  .t-adv     { background: #ffe5cc; color: #7a3b00; }
+  .t-urban   { background: #e2e3e5; color: #383d41; }
+  .t-race    { background: #f5c2c7; color: #58151c; }
+  .t-women   { background: #f3d9fa; color: #59007b; }
+  .t-rain    { background: #c3e3fa; color: #0a4a73; }
+  .t-denim   { background: #dde3f0; color: #2a3a5c; }
+  /* Protective gear types */
+  .t-strap  { background: #dde4ea; color: #354049; }
+  .t-hard   { background: #fce8cc; color: #7a4500; }
+  .t-ce2    { background: #c8edd0; color: #1a5e28; }
+  .t-mx     { background: #ffddb3; color: #7a3c00; }
+  .t-combo  { background: #c5e8e5; color: #00534a; }
+
+  /* Luggage types */
+  .t-tank   { background: #e8d5b7; color: #5a3a00; }
+  .t-tail   { background: #d1e8db; color: #0d4f35; }
+  .t-saddle { background: #d8e8c5; color: #2d4a1a; }
+  .t-topbox { background: #c8d9e8; color: #0a3d5c; }
+  .t-drybag { background: #bde0f0; color: #0a4a73; }
+  .t-pannier{ background: #dde0e8; color: #2a3550; }
+  /* Intercom / mount types */
+  .t-bt     { background: #d4d7f7; color: #2a2f8c; }
+  .t-mount  { background: #e8e0d4; color: #4a3a20; }
+  .t-nav    { background: #d8f0d8; color: #1a4a1a; }
+  /* Base layer / thermal */
+  .t-baselyr { background: #e0eaff; color: #2a4080; }
+
+  /* ── Step 4 Budget Allocation ── */
+  .step4 { margin-top: 32px; }
+  .step4-header { background: var(--accent); color: #fff; padding: 14px 20px; border-radius: 6px 6px 0 0; display: flex; align-items: baseline; gap: 16px; }
+  .step4-header h2 { font-size: 14px; letter-spacing: .4px; }
+  .step4-header .s4-total { font-size: 22px; font-weight: 700; }
+  .step4-header .s4-sub { font-size: 11px; opacity: .8; }
+
+  .alloc-table { width: 100%; border-collapse: collapse; margin: 0 0 28px; }
+  .alloc-table th { background: #2a2a2a; color: #fff; font-size: 11px; padding: 7px 10px; text-align: left; }
+  .alloc-table th.r { text-align: right; }
+  .alloc-table td { font-size: 12px; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .alloc-table td.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .alloc-table tr:nth-child(even) td { background: #f9f9f9; }
+  .alloc-table .total-row td { font-weight: 700; background: #f0f0f0 !important; border-top: 2px solid #aaa; font-size: 13px; }
+  .prio-a { color: var(--green); font-weight: 700; }
+  .prio-b { color: var(--yellow); font-weight: 700; }
+  .prio-c { color: #888; }
+  .bar-wrap { width: 80px; height: 7px; background: #e8e8e8; border-radius: 4px; display: inline-block; vertical-align: middle; }
+  .bar-fill  { height: 100%; background: var(--accent); border-radius: 4px; }
+
+  .order-cat-row { background: var(--dark) !important; }
+  .order-cat-row td { color: #fff !important; font-weight: 700; font-size: 12px; padding: 7px 10px; }
+  .order-cat-row td.r { color: #ffccbb !important; }
+  .order-sub-row td { background: #f5f5f5 !important; font-weight: 700; font-style: italic; color: #555; font-size: 11px; }
+  .order-grand-row td { background: var(--accent) !important; color: #fff !important; font-weight: 700; font-size: 13px; }
+  .order-grand-row td.r { color: #fff !important; }
+  .o-qty { text-align: center !important; font-weight: 700; }
+
+  /* ── Next step box ── */
+  .next-step {
+    margin-top: 28px; border: 2px dashed var(--accent);
+    border-radius: 8px; padding: 18px 22px; background: #fff8f6;
+  }
+  .next-step h3 { font-size: 14px; color: var(--accent); margin-bottom: 10px; }
+  .next-step ol { padding-left: 20px; }
+  .next-step li { margin-bottom: 6px; color: var(--mid); line-height: 1.6; }
+  .next-step li strong { color: var(--dark); }
+
+  /* ── Toolbar ── */
+  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+  .btn-toggle-all {
+    font-size: 11px; padding: 5px 14px; border-radius: 4px;
+    border: 1px solid var(--border); background: var(--light);
+    color: var(--mid); cursor: pointer; letter-spacing: .3px;
+  }
+  .btn-toggle-all:hover { background: #e0e0e0; color: var(--dark); }
+
+  /* ── Print ── */
+  @media print {
+    .cat-header, header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Ride<span>Safe</span></h1>
+    <div style="font-size:12px;opacity:.75;margin-top:4px;">Initial Order Catalog — Step-by-Step Build</div>
+  </div>
+  <div class="meta">
+    Budget: ₹10,00,000<br>
+    Base: Bangalore | Distribution: Pan-India<br>
+    Source: India Bike Gear Inventory Catalog 2026
+  </div>
+</header>
+
+<main>
+
+<!-- ── Build progress ── -->
+<div class="steps">
+  <div class="step done"><span class="num">✓</span>Categories</div>
+  <div class="step done"><span class="num">✓</span>Brands</div>
+  <div class="step done"><span class="num">✓</span>Models</div>
+  <div class="step done"><span class="num">✓</span>Quantities</div>
+  <div class="step active"><span class="num">5</span>Final Order</div>
+</div>
+
+<div class="toolbar">
+  <button class="btn-toggle-all" onclick="toggleAll(this)">Collapse All</button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CATEGORY 1 — HELMETS
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>01 · HELMETS</h2>
+    <span class="cat-meta">6 brands · 60 models · Mandatory ISI certification (IS 4151) · 18% GST · HSN 6506 <span class="cat-budget">· ₹2,50,000 · 55 units</span><span class="cat-prio a">A</span></span>
+  </div>
+
+  <!-- ── STEELBIRD ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Steelbird</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">10 models · 40–55% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>SBH-23 Hunter</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">999 – 1,199</td><td class="r">450 – 600</td><td class="r">750 – 999</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">2,625</td></tr>
+        <tr><td class="m-sno">2</td><td>Rox Cyborg</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,299 – 1,499</td><td class="r">600 – 800</td><td class="r">999 – 1,299</td><td class="r margin-high">45–55%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">3</td><td>SBH-16 Furor</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,199 – 1,399</td><td class="r">550 – 720</td><td class="r">900 – 1,150</td><td class="r margin-high">45–55%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>SBH-25 Rudra / Vayu</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,449 – 1,999</td><td class="r">800 – 1,150</td><td class="r">1,299 – 1,799</td><td class="r margin-high">40–50%</td><td class="r qty-alloc">8</td><td class="r qty-alloc">7,800</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>SBH-34 Rox Mamba</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,449 – 1,699</td><td class="r">800 – 1,000</td><td class="r">1,250 – 1,549</td><td class="r margin-high">40–50%</td><td class="r qty-alloc">6</td><td class="r qty-alloc">5,400</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>SBA-11 Tornado</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">2,999 – 3,349</td><td class="r">1,700 – 2,100</td><td class="r">2,499 – 3,000</td><td class="r margin-mid">38–45%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">5,700</td></tr>
+        <tr><td class="m-sno">7</td><td>SBA-7 / SBA-20 7Wings</td><td><span class="type-tag t-flipup">Flip-up ISI</span></td><td class="r">1,999 – 2,899</td><td class="r">1,150 – 1,750</td><td class="r">1,799 – 2,600</td><td class="r margin-mid">38–48%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>SBA-21 Genie</td><td><span class="type-tag t-flipup">Flip-up ISI</span></td><td class="r">2,399</td><td class="r">1,350 – 1,600</td><td class="r">1,999 – 2,299</td><td class="r margin-mid">38–45%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">7,375</td></tr>
+        <tr><td class="m-sno">9</td><td>SBH-57 Fighter</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">3,699</td><td class="r">2,200 – 2,600</td><td class="r">3,199 – 3,600</td><td class="r margin-mid">32–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">10</td><td>Racer Off Road</td><td><span class="type-tag t-offroad">Off-road ISI</span></td><td class="r">3,149</td><td class="r">1,900 – 2,300</td><td class="r">2,699 – 3,000</td><td class="r margin-mid">35–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Steelbird — 27 units ordered</td><td class="r">27</td><td class="r">28,900</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── STUDDS ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Studds</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">10 models · 38–52% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Raider Street</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">995</td><td class="r">480 – 620</td><td class="r">800 – 900</td><td class="r margin-high">45–52%</td><td class="r qty-alloc">6</td><td class="r qty-alloc">3,300</td></tr>
+        <tr><td class="m-sno">2</td><td>RAY</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">1,020</td><td class="r">500 – 650</td><td class="r">850 – 950</td><td class="r margin-high">42–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">3</td><td>CREST ECO</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">1,075</td><td class="r">520 – 660</td><td class="r">845 – 980</td><td class="r margin-high">42–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Trooper</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,695</td><td class="r">950 – 1,200</td><td class="r">1,499 – 1,600</td><td class="r margin-mid">38–45%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>THUNDER D5 / D8</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,985</td><td class="r">1,050 – 1,350</td><td class="r">1,540 – 1,850</td><td class="r margin-mid">38–46%</td><td class="r qty-alloc">8</td><td class="r qty-alloc">9,600</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>NINJA ELITE</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,795 – 1,995</td><td class="r">1,000 – 1,300</td><td class="r">1,545 – 1,800</td><td class="r margin-mid">38–46%</td><td class="r qty-alloc">7</td><td class="r qty-alloc">8,050</td></tr>
+        <tr><td class="m-sno">7</td><td>Drifter D3</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">2,895</td><td class="r">1,700 – 2,050</td><td class="r">2,321 – 2,700</td><td class="r margin-mid">35–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Chrome Super / Shifter</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">2,200 – 2,600</td><td class="r">1,300 – 1,650</td><td class="r">1,900 – 2,300</td><td class="r margin-mid">36–44%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">9</td><td>Marshall / Downtown</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">1,400 – 1,700</td><td class="r">780 – 1,050</td><td class="r">1,200 – 1,550</td><td class="r margin-mid">40–48%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">3,660</td></tr>
+        <tr><td class="m-sno">10</td><td>Jetstar / Femme</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">900 – 1,300</td><td class="r">480 – 780</td><td class="r">780 – 1,150</td><td class="r margin-high">42–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Studds — 25 units ordered</td><td class="r">25</td><td class="r">24,610</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── VEGA ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Vega</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">10 models · 38–50% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Crux</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">998 – 1,485</td><td class="r">500 – 820</td><td class="r">805 – 1,295</td><td class="r margin-high">42–50%</td><td class="r qty-alloc">8</td><td class="r qty-alloc">5,280</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Ranger Solid</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">1,197</td><td class="r">600 – 800</td><td class="r">966 – 1,100</td><td class="r margin-high">42–50%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">2,800</td></tr>
+        <tr><td class="m-sno">3</td><td>Edge</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,100 – 1,400</td><td class="r">550 – 800</td><td class="r">853 – 1,130</td><td class="r margin-high">42–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Cliff</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">1,097 – 1,300</td><td class="r">650 – 850</td><td class="r">1,050 – 1,200</td><td class="r margin-mid">40–48%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Crux Dual Visor</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,485 – 1,800</td><td class="r">850 – 1,150</td><td class="r">1,413 – 1,650</td><td class="r margin-mid">38–46%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">5,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Off Road D/V</td><td><span class="type-tag t-dual">Dual-sport ISI</span></td><td class="r">1,871 – 2,200</td><td class="r">1,050 – 1,400</td><td class="r">1,515 – 2,000</td><td class="r margin-mid">36–44%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">3,675</td></tr>
+        <tr><td class="m-sno">7</td><td>Bolt</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">2,197</td><td class="r">1,300 – 1,600</td><td class="r">1,902 – 2,100</td><td class="r margin-mid">36–44%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Verve</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">1,195</td><td class="r">620 – 820</td><td class="r">1,000 – 1,150</td><td class="r margin-high">42–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">9</td><td>Orion</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">1,000 – 1,200</td><td class="r">560 – 760</td><td class="r">886 – 1,011</td><td class="r margin-high">42–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">10</td><td>Zap / Voyager Drago</td><td><span class="type-tag t-dual">Dual-sport ISI</span></td><td class="r">1,646 – 2,271</td><td class="r">700 – 1,300</td><td class="r">1,046 – 2,000</td><td class="r margin-mid">38–48%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Vega — 20 units ordered</td><td class="r">20</td><td class="r">16,755</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── AXOR ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Axor</span>
+      <span class="bh-meta">India (by Steelbird) · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 24–35% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Apex (Solid / Trance / Prism)</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">4,994</td><td class="r">3,300 – 3,900</td><td class="r">4,501 – 4,944</td><td class="r margin-mid">26–34%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">14,400</td></tr>
+        <tr><td class="m-sno">2</td><td>Apex Hunter</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">4,994 – 5,498</td><td class="r">3,300 – 4,100</td><td class="r">4,532 – 4,886</td><td class="r margin-mid">26–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">3</td><td>Apex Venomous</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">4,994</td><td class="r">3,300 – 3,900</td><td class="r">4,944</td><td class="r margin-mid">26–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Apex Joker</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">6,500</td><td class="r">4,300 – 5,100</td><td class="r">6,035</td><td class="r margin-mid">25–32%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">5</td><td>Apex Hex-2 / Dynamo</td><td><span class="type-tag t-full">Full-face ISI</span></td><td class="r">4,994</td><td class="r">3,300 – 3,900</td><td class="r">4,501 – 4,886</td><td class="r margin-mid">26–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Street</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">3,000 – 3,800</td><td class="r">2,000 – 2,700</td><td class="r">2,700 – 3,600</td><td class="r margin-mid">27–35%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">4,700</td></tr>
+        <tr><td class="m-sno">7</td><td>Hunter (Shark)</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">3,770</td><td class="r">2,500 – 3,000</td><td class="r">3,318 – 3,700</td><td class="r margin-mid">27–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Retro Jet</td><td><span class="type-tag t-open">Open-face ISI</span></td><td class="r">2,681</td><td class="r">1,800 – 2,200</td><td class="r">2,401 – 2,650</td><td class="r margin-mid">27–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">9</td><td>X-Cross</td><td><span class="type-tag t-dual">Dual-sport ISI</span></td><td class="r">5,505 – 5,984</td><td class="r">3,800 – 4,600</td><td class="r">5,000 – 5,800</td><td class="r margin-mid">25–32%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">8,400</td></tr>
+        <tr class="row-alloc"><td class="m-sno">10</td><td>X-Cross X1</td><td><span class="type-tag t-dual">Dual-sport ISI</span></td><td class="r">7,406</td><td class="r">4,600 – 5,700</td><td class="r">5,551 – 7,000</td><td class="r margin-mid">24–31%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,150</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Axor — 9 units ordered</td><td class="r">9</td><td class="r">32,650</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── SMK ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">SMK</span>
+      <span class="bh-meta">Italy / India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 22–34% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Stellar</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">4,700</td><td class="r">2,900 – 3,500</td><td class="r">3,591 – 4,300</td><td class="r margin-mid">26–34%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">9,600</td></tr>
+        <tr><td class="m-sno">2</td><td>Stellar Sports / Faro</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">4,700 – 5,200</td><td class="r">2,900 – 3,700</td><td class="r">3,609 – 4,600</td><td class="r margin-mid">26–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Typhoon</td><td><span class="type-tag t-flipup">Flip-up ECE</span></td><td class="r">5,550</td><td class="r">3,500 – 4,300</td><td class="r">4,254 – 5,200</td><td class="r margin-mid">25–33%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">7,800</td></tr>
+        <tr><td class="m-sno">4</td><td>Typhoon RD1</td><td><span class="type-tag t-flipup">Flip-up ECE</span></td><td class="r">5,550</td><td class="r">3,500 – 4,300</td><td class="r">4,254 – 5,200</td><td class="r margin-mid">25–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Agnar Tektron</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">7,050</td><td class="r">4,900 – 5,800</td><td class="r">6,764 – 7,000</td><td class="r margin-mid">22–30%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,350</td></tr>
+        <tr><td class="m-sno">6</td><td>Twister</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">3,800 – 4,500</td><td class="r">2,600 – 3,300</td><td class="r">3,300 – 4,200</td><td class="r margin-mid">26–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>Gullwing</td><td><span class="type-tag t-flipup">Flip-up ECE</span></td><td class="r">7,000 – 9,000</td><td class="r">5,000 – 6,600</td><td class="r">6,300 – 8,500</td><td class="r margin-mid">24–31%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">11,600</td></tr>
+        <tr><td class="m-sno">8</td><td>Glide</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">6,000 – 7,500</td><td class="r">4,200 – 5,500</td><td class="r">5,400 – 7,000</td><td class="r margin-mid">24–31%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">9</td><td>Retro Jet</td><td><span class="type-tag t-open">Open-face ECE</span></td><td class="r">3,500 – 4,500</td><td class="r">2,400 – 3,300</td><td class="r">3,100 – 4,200</td><td class="r margin-mid">26–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">10</td><td>Allterra</td><td><span class="type-tag t-dual">Dual-sport ECE</span></td><td class="r">6,500 – 8,500</td><td class="r">4,600 – 6,200</td><td class="r">5,900 – 8,000</td><td class="r margin-mid">24–31%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,400</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">SMK — 9 units ordered</td><td class="r">9</td><td class="r">39,750</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── LS2 ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">LS2</span>
+      <span class="bh-meta">Spain / China · <span class="tier tier-premium">Premium</span></span>
+      <span class="bh-count">10 models · 22–35% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr><td class="m-sno">1</td><td>FF353 Rapid</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">4,000 – 5,000</td><td class="r">2,700 – 3,400</td><td class="r">3,700 – 4,700</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>FF352 Rookie</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">4,750 – 5,500</td><td class="r">3,100 – 3,800</td><td class="r">4,300 – 5,200</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">10,350</td></tr>
+        <tr><td class="m-sno">3</td><td>OF600 Copter</td><td><span class="type-tag t-open">Open-face ECE</span></td><td class="r">5,500 – 7,000</td><td class="r">3,700 – 4,800</td><td class="r">5,000 – 6,500</td><td class="r margin-mid">27–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>FF320 Stream II</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">6,500 – 7,800</td><td class="r">4,300 – 5,300</td><td class="r">6,000 – 7,200</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">14,400</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>MX436 Pioneer</td><td><span class="type-tag t-dual">Dual-sport ECE</span></td><td class="r">7,000 – 9,500</td><td class="r">4,800 – 6,600</td><td class="r">6,500 – 9,000</td><td class="r margin-mid">27–33%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">11,400</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>FF800 Storm II</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">9,000 – 12,000</td><td class="r">6,200 – 8,200</td><td class="r">8,500 – 11,000</td><td class="r margin-mid">26–32%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">14,400</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>FF902 Scope</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">10,000 – 13,000</td><td class="r">7,000 – 9,000</td><td class="r">9,300 – 12,000</td><td class="r margin-mid">26–32%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">8,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>MX701 Explorer</td><td><span class="type-tag t-dual">Dual-sport ECE</span></td><td class="r">14,000 – 17,000</td><td class="r">9,800 – 12,000</td><td class="r">13,000 – 16,000</td><td class="r margin-mid">25–30%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">10,900</td></tr>
+        <tr class="row-alloc"><td class="m-sno">9</td><td>Valiant II</td><td><span class="type-tag t-flipup">Flip-up ECE</span></td><td class="r">15,000 – 18,000</td><td class="r">10,500 – 13,000</td><td class="r">14,000 – 17,000</td><td class="r margin-mid">25–30%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">11,750</td></tr>
+        <tr class="row-alloc"><td class="m-sno">10</td><td>Thunder Carbon</td><td><span class="type-tag t-full">Full-face ECE</span></td><td class="r">25,000 – 32,000</td><td class="r">18,500 – 23,000</td><td class="r">24,000 – 30,000</td><td class="r margin-low">22–28%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">20,750</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">LS2 — 14 units ordered</td><td class="r">14</td><td class="r">1,01,950</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CATEGORY 2 — JACKETS
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>02 · JACKETS</h2>
+    <span class="cat-meta">4 brands · 38 models · Voluntary CE EN 17092 · 18% GST · HSN 6201/6211 <span class="cat-budget">· ₹2,00,000 · 35 units</span><span class="cat-prio a">A</span></span>
+  </div>
+
+  <!-- ── RYNOX ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Rynox</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 30–42% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Air GT 4</td><td><span class="type-tag t-mesh">Mesh Touring</span></td><td class="r">6,500 – 8,000</td><td class="r">3,900 – 5,200</td><td class="r">6,000 – 7,500</td><td class="r margin-high">32–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">13,650</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Storm Evo 3</td><td><span class="type-tag t-tour">All-weather</span></td><td class="r">11,000 – 12,500</td><td class="r">7,100 – 8,300</td><td class="r">10,500 – 12,000</td><td class="r margin-mid">30–36%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">7,700</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Tornado Pro 3</td><td><span class="type-tag t-tour">Touring</span></td><td class="r">9,000 – 11,000</td><td class="r">5,700 – 7,200</td><td class="r">8,500 – 10,500</td><td class="r margin-high">32–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">12,900</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Advento</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">11,000 – 13,500</td><td class="r">7,100 – 9,000</td><td class="r">10,500 – 13,000</td><td class="r margin-mid">30–36%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">16,100</td></tr>
+        <tr><td class="m-sno">5</td><td>Outlander Pro</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">18,000 – 22,000</td><td class="r">12,200 – 15,000</td><td class="r">17,000 – 21,000</td><td class="r margin-mid">26–32%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Urban / Urban X</td><td><span class="type-tag t-urban">Urban Mesh</span></td><td class="r">5,000 – 6,500</td><td class="r">3,000 – 4,200</td><td class="r">4,800 – 6,200</td><td class="r margin-high">34–42%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">7,200</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>Gravel / Gravel Evo</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">13,000 – 16,000</td><td class="r">8,500 – 10,700</td><td class="r">12,500 – 15,500</td><td class="r margin-mid">30–36%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">9,600</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>Stealth Evo</td><td><span class="type-tag t-urban">Urban Touring</span></td><td class="r">7,000 – 8,500</td><td class="r">4,300 – 5,600</td><td class="r">6,700 – 8,200</td><td class="r margin-high">32–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">9,900</td></tr>
+        <tr class="row-alloc"><td class="m-sno">9</td><td>Air GT Evo</td><td><span class="type-tag t-mesh">Mesh Touring</span></td><td class="r">7,500 – 9,000</td><td class="r">4,700 – 6,000</td><td class="r">7,200 – 8,800</td><td class="r margin-high">32–38%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,350</td></tr>
+        <tr><td class="m-sno">10</td><td>H2Go Pro</td><td><span class="type-tag t-rain">Rain Jacket</span></td><td class="r">2,500 – 3,500</td><td class="r">1,500 – 2,300</td><td class="r">2,400 – 3,400</td><td class="r margin-high">34–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Rynox — 14 units ordered</td><td class="r">14</td><td class="r">82,400</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── VIATERRA ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">ViaTerra</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 27–36% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Cooper</td><td><span class="type-tag t-mesh">Mesh Touring</span></td><td class="r">6,499</td><td class="r">4,200 – 4,600</td><td class="r">6,000 – 6,499</td><td class="r margin-mid">30–36%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">8,800</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Fender</td><td><span class="type-tag t-mesh">Mesh</span></td><td class="r">5,999</td><td class="r">3,900 – 4,300</td><td class="r">5,500 – 5,999</td><td class="r margin-mid">30–36%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">12,300</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Spencer</td><td><span class="type-tag t-tour">Touring ADV</span></td><td class="r">11,999</td><td class="r">7,800 – 8,700</td><td class="r">11,000 – 11,999</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">8,250</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Miller</td><td><span class="type-tag t-tour">Touring</span></td><td class="r">8,999</td><td class="r">5,900 – 6,500</td><td class="r">8,300 – 8,999</td><td class="r margin-mid">29–35%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">6,200</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Kruger Pro</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">19,999</td><td class="r">13,500 – 15,000</td><td class="r">18,500 – 19,999</td><td class="r margin-mid">27–32%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">14,250</td></tr>
+        <tr><td class="m-sno">6</td><td>Kruger Air</td><td><span class="type-tag t-mesh">Mesh ADV</span></td><td class="r">10,999</td><td class="r">7,200 – 8,000</td><td class="r">10,200 – 10,999</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>Wayne</td><td><span class="type-tag t-urban">Urban Mesh</span></td><td class="r">5,999</td><td class="r">3,900 – 4,300</td><td class="r">5,500 – 5,999</td><td class="r margin-mid">30–36%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">4,100</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>Ellis (women's)</td><td><span class="type-tag t-women">Women's Touring</span></td><td class="r">8,999</td><td class="r">5,900 – 6,500</td><td class="r">8,300 – 8,999</td><td class="r margin-mid">29–35%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">6,200</td></tr>
+        <tr class="row-alloc"><td class="m-sno">9</td><td>Corbett</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">9,000 – 11,000</td><td class="r">6,000 – 7,400</td><td class="r">8,500 – 10,500</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">6,700</td></tr>
+        <tr class="row-alloc"><td class="m-sno">10</td><td>Grid / Tank</td><td><span class="type-tag t-urban">Urban Mesh</span></td><td class="r">6,000 – 7,500</td><td class="r">4,000 – 5,000</td><td class="r">5,700 – 7,200</td><td class="r margin-mid">30–36%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">4,500</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">ViaTerra — 12 units ordered</td><td class="r">12</td><td class="r">71,300</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── ROYAL ENFIELD ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Royal Enfield</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 28–35% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Streetwind</td><td><span class="type-tag t-urban">Urban Mesh</span></td><td class="r">4,000 – 4,800</td><td class="r">2,600 – 3,300</td><td class="r">4,000 – 4,800</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">2,950</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Streetwind V3</td><td><span class="type-tag t-urban">Urban Mesh</span></td><td class="r">5,500 – 6,200</td><td class="r">3,700 – 4,300</td><td class="r">5,500 – 6,200</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">8,000</td></tr>
+        <tr><td class="m-sno">3</td><td>Streetwind Pro</td><td><span class="type-tag t-urban">Urban Touring</span></td><td class="r">8,000 – 9,000</td><td class="r">5,400 – 6,300</td><td class="r">8,000 – 9,000</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Windfarerer</td><td><span class="type-tag t-tour">Touring</span></td><td class="r">9,000 – 12,000</td><td class="r">6,100 – 8,400</td><td class="r">9,000 – 12,000</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">7,250</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Darcha</td><td><span class="type-tag t-adv">Adventure Touring</span></td><td class="r">13,000 – 16,000</td><td class="r">8,800 – 11,200</td><td class="r">13,000 – 16,000</td><td class="r margin-mid">28–33%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">10,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Trailblazer</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">12,000 – 15,000</td><td class="r">8,100 – 10,500</td><td class="r">12,000 – 15,000</td><td class="r margin-mid">28–33%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">9,300</td></tr>
+        <tr><td class="m-sno">7</td><td>Bexley</td><td><span class="type-tag t-urban">Urban</span></td><td class="r">8,000 – 11,000</td><td class="r">5,400 – 7,700</td><td class="r">8,000 – 11,000</td><td class="r margin-mid">28–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Darvel</td><td><span class="type-tag t-tour">Touring</span></td><td class="r">11,000 – 14,000</td><td class="r">7,400 – 9,800</td><td class="r">11,000 – 14,000</td><td class="r margin-mid">28–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">9</td><td>CrossRoader</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">6,000 – 8,000</td><td class="r">4,000 – 5,600</td><td class="r">6,000 – 8,000</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">4,800</td></tr>
+        <tr><td class="m-sno">10</td><td>Highland</td><td><span class="type-tag t-tour">Touring</span></td><td class="r">12,000 – 15,000</td><td class="r">8,100 – 10,500</td><td class="r">12,000 – 15,000</td><td class="r margin-mid">28–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Royal Enfield — 7 units ordered</td><td class="r">7</td><td class="r">42,300</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── CRAMSTER ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Cramster</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">8 models · 28–38% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Go</td><td><span class="type-tag t-urban">Urban Mesh</span></td><td class="r">2,799 – 3,499</td><td class="r">1,750 – 2,100</td><td class="r">2,660 – 3,325</td><td class="r margin-high">33–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">3,850</td></tr>
+        <tr><td class="m-sno">2</td><td>Companion</td><td><span class="type-tag t-urban">Urban Textile</span></td><td class="r">3,999 – 4,999</td><td class="r">2,500 – 3,100</td><td class="r">3,800 – 4,750</td><td class="r margin-high">32–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">3</td><td>Route 66</td><td><span class="type-tag t-tour">Casual Touring</span></td><td class="r">4,499 – 5,499</td><td class="r">2,800 – 3,400</td><td class="r">4,275 – 5,225</td><td class="r margin-mid">30–37%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Tempo</td><td><span class="type-tag t-mesh">Mesh Summer</span></td><td class="r">4,999 – 6,299</td><td class="r">3,100 – 3,900</td><td class="r">4,750 – 5,985</td><td class="r margin-mid">30–37%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">5</td><td>Trek (women's)</td><td><span class="type-tag t-women">Women's Mesh</span></td><td class="r">4,499 – 5,499</td><td class="r">2,800 – 3,400</td><td class="r">4,275 – 5,225</td><td class="r margin-mid">30–37%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">6</td><td>Escape</td><td><span class="type-tag t-adv">Adventure Touring</span></td><td class="r">6,499 – 7,999</td><td class="r">4,100 – 5,000</td><td class="r">6,175 – 7,600</td><td class="r margin-mid">28–35%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>Nomad</td><td><span class="type-tag t-tour">Touring ADV</span></td><td class="r">7,999 – 9,999</td><td class="r">5,000 – 6,300</td><td class="r">7,600 – 9,500</td><td class="r margin-mid">28–35%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Shield Pro</td><td><span class="type-tag t-tour">All-season Textile</span></td><td class="r">9,499 – 11,499</td><td class="r">5,900 – 7,200</td><td class="r">9,025 – 10,925</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Cramster — 2 units ordered</td><td class="r">2</td><td class="r">3,850</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CATEGORY 3 — RIDING PANTS
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>03 · RIDING PANTS</h2>
+    <span class="cat-meta">3 brands · 25 models · CE EN 17092 voluntary · 18% GST · HSN 6203/6211 <span class="cat-budget">· ₹80,000 · 17 units</span><span class="cat-prio b">B</span></span>
+  </div>
+
+  <!-- ── RYNOX ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Rynox</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">9 models · 30–38% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Air GT Pants</td><td><span class="type-tag t-mesh">Mesh Summer</span></td><td class="r">6,150</td><td class="r">3,700 – 4,300</td><td class="r">5,800 – 6,150</td><td class="r margin-high">30–38%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">12,000</td></tr>
+        <tr><td class="m-sno">2</td><td>Airtex / Air Series</td><td><span class="type-tag t-mesh">Mesh Summer</span></td><td class="r">5,500 – 6,500</td><td class="r">3,300 – 4,500</td><td class="r">5,200 – 6,300</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Stealth Air Pro</td><td><span class="type-tag t-mesh">Mesh Armored</span></td><td class="r">8,400</td><td class="r">5,000 – 5,900</td><td class="r">7,560 – 8,400</td><td class="r margin-high">30–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">10,900</td></tr>
+        <tr><td class="m-sno">4</td><td>Advento Pro</td><td><span class="type-tag t-tour">All-weather</span></td><td class="r">8,650</td><td class="r">5,200 – 6,100</td><td class="r">8,200 – 8,650</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Storm Evo 3</td><td><span class="type-tag t-tour">Textile Armored</span></td><td class="r">9,000 – 10,000</td><td class="r">5,400 – 6,900</td><td class="r">8,500 – 9,800</td><td class="r margin-high">30–38%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">6,150</td></tr>
+        <tr><td class="m-sno">6</td><td>Tornado Pro</td><td><span class="type-tag t-tour">Textile Touring</span></td><td class="r">10,950</td><td class="r">6,600 – 7,700</td><td class="r">10,400 – 10,950</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>Gravel Pro</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">10,000 – 13,000</td><td class="r">6,000 – 9,100</td><td class="r">9,500 – 12,500</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Outlander Pro</td><td><span class="type-tag t-adv">CE Class AA ADV</span></td><td class="r">11,450</td><td class="r">6,900 – 8,000</td><td class="r">10,800 – 11,450</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">9</td><td>Stealth Evo 4</td><td><span class="type-tag t-tour">4-Season</span></td><td class="r">12,550</td><td class="r">7,500 – 8,800</td><td class="r">11,900 – 12,550</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Rynox — 6 units ordered</td><td class="r">6</td><td class="r">29,050</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── VIATERRA ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">ViaTerra</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">8 models · 30–40% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Corbett Off-Road</td><td><span class="type-tag t-adv">Off-road</span></td><td class="r">4,500 – 6,000</td><td class="r">2,700 – 4,200</td><td class="r">4,300 – 5,700</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">3,450</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Austin Jeans</td><td><span class="type-tag t-denim">Denim Casual</span></td><td class="r">5,999</td><td class="r">3,600 – 4,200</td><td class="r">5,700 – 5,999</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">7,800</td></tr>
+        <tr><td class="m-sno">3</td><td>Augusta Jeans (women's)</td><td><span class="type-tag t-women">Women's Denim</span></td><td class="r">5,999</td><td class="r">3,600 – 4,200</td><td class="r">5,700 – 5,999</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Miller Street Mesh</td><td><span class="type-tag t-mesh">Mesh</span></td><td class="r">7,999</td><td class="r">4,800 – 5,600</td><td class="r">7,600 – 7,999</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,200</td></tr>
+        <tr><td class="m-sno">5</td><td>Kruger Air</td><td><span class="type-tag t-mesh">Mesh Touring</span></td><td class="r">8,499</td><td class="r">5,100 – 6,000</td><td class="r">8,100 – 8,499</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">6</td><td>Spencer Street Mesh</td><td><span class="type-tag t-mesh">Mesh Summer</span></td><td class="r">9,499</td><td class="r">5,700 – 6,700</td><td class="r">9,000 – 9,499</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>Munro Tailor-Made</td><td><span class="type-tag t-mesh">Mesh Bespoke</span></td><td class="r">13,999</td><td class="r">8,400 – 9,800</td><td class="r">13,300 – 13,999</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Kruger Pro</td><td><span class="type-tag t-tour">All-weather</span></td><td class="r">16,499</td><td class="r">9,900 – 11,500</td><td class="r">15,700 – 16,499</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">ViaTerra — 4 units ordered</td><td class="r">4</td><td class="r">16,450</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── SOLACE ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Solace</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">8 models · 30–40% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Cool Standard</td><td><span class="type-tag t-mesh">Mesh Summer</span></td><td class="r">6,500 – 8,000</td><td class="r">3,900 – 5,600</td><td class="r">6,200 – 8,000</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">9,500</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Commuter / Urban</td><td><span class="type-tag t-urban">Urban Textile</span></td><td class="r">5,500 – 7,000</td><td class="r">3,300 – 4,900</td><td class="r">5,200 – 7,000</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">4,100</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Riding Jeans</td><td><span class="type-tag t-denim">Denim Armored</span></td><td class="r">5,000 – 7,000</td><td class="r">3,000 – 4,900</td><td class="r">4,800 – 7,000</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">3,950</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Women's Cool</td><td><span class="type-tag t-women">Women's Mesh</span></td><td class="r">7,500 – 9,000</td><td class="r">4,500 – 6,300</td><td class="r">7,100 – 9,000</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">10,800</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Cool Pro</td><td><span class="type-tag t-mesh">Mesh Max-vent</span></td><td class="r">8,000 – 9,500</td><td class="r">4,800 – 6,650</td><td class="r">7,600 – 9,500</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,725</td></tr>
+        <tr><td class="m-sno">6</td><td>Off-Road / ADV</td><td><span class="type-tag t-adv">Adventure</span></td><td class="r">9,000 – 12,000</td><td class="r">5,400 – 8,400</td><td class="r">8,600 – 12,000</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>Rainproof</td><td><span class="type-tag t-rain">Waterproof</span></td><td class="r">9,000 – 11,000</td><td class="r">5,400 – 7,700</td><td class="r">8,600 – 11,000</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Touring</td><td><span class="type-tag t-tour">Textile Touring</span></td><td class="r">9,500 – 12,000</td><td class="r">5,700 – 8,400</td><td class="r">9,000 – 12,000</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Solace — 7 units ordered</td><td class="r">7</td><td class="r">34,075</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>04 · GLOVES</h2>
+    <span class="cat-meta">4 brands · 33 models · CE EN 13594 voluntary · 18% GST · HSN 4203/6116 <span class="cat-budget">· ₹65,000 · 42 units</span><span class="cat-prio a">A</span></span>
+  </div>
+
+  <!-- ── RYNOX ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Rynox</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">5 models · 30–40% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Helium GT 2</td><td><span class="type-tag t-mesh">Summer Mesh</span></td><td class="r">2,150 – 2,400</td><td class="r">1,290 – 1,440</td><td class="r">2,000 – 2,300</td><td class="r margin-high">35–40%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">6,825</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Air GT 2</td><td><span class="type-tag t-mesh">Summer Mesh</span></td><td class="r">3,650 – 3,900</td><td class="r">2,200 – 2,400</td><td class="r">3,400 – 3,750</td><td class="r margin-high">35–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">6,900</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Tornado Pro 4 (Carbon)</td><td><span class="type-tag t-tour">Touring Gauntlet</span></td><td class="r">4,250 – 4,600</td><td class="r">2,650 – 2,850</td><td class="r">4,000 – 4,400</td><td class="r margin-high">33–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">5,500</td></tr>
+        <tr><td class="m-sno">4</td><td>Storm Evo 3</td><td><span class="type-tag t-tour">Winter WP</span></td><td class="r">4,500 – 5,000</td><td class="r">2,900 – 3,200</td><td class="r">4,200 – 4,750</td><td class="r margin-high">32–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">5</td><td>Advento Pro</td><td><span class="type-tag t-adv">ADV Gauntlet</span></td><td class="r">6,350 – 6,800</td><td class="r">4,100 – 4,400</td><td class="r">5,900 – 6,500</td><td class="r margin-mid">30–35%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Rynox — 10 units ordered</td><td class="r">10</td><td class="r">19,225</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── VIATERRA ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">ViaTerra</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 28–37% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Wayne Urban</td><td><span class="type-tag t-urban">Urban Commuter</span></td><td class="r">2,499</td><td class="r">1,500 – 1,750</td><td class="r">2,375 – 2,499</td><td class="r margin-high">30–37%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">4,875</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Grid Urban</td><td><span class="type-tag t-urban">Urban Casual</span></td><td class="r">2,799</td><td class="r">1,680 – 1,960</td><td class="r">2,665 – 2,799</td><td class="r margin-high">30–36%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">3,640</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Cooper Street Mesh</td><td><span class="type-tag t-mesh">Summer Mesh</span></td><td class="r">2,999</td><td class="r">1,800 – 2,100</td><td class="r">2,850 – 2,999</td><td class="r margin-high">30–37%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">3,900</td></tr>
+        <tr><td class="m-sno">4</td><td>Fender Mesh</td><td><span class="type-tag t-mesh">Summer Mesh</span></td><td class="r">3,499</td><td class="r">2,100 – 2,450</td><td class="r">3,300 – 3,499</td><td class="r margin-high">30–36%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Ellis (women's)</td><td><span class="type-tag t-women">Women's Mesh</span></td><td class="r">3,499</td><td class="r">2,100 – 2,450</td><td class="r">3,325 – 3,499</td><td class="r margin-high">30–36%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">2,275</td></tr>
+        <tr><td class="m-sno">6</td><td>Miller Street All-Season</td><td><span class="type-tag t-tour">All-Season</span></td><td class="r">4,499</td><td class="r">2,700 – 3,150</td><td class="r">4,275 – 4,499</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>Corbett Off-Road</td><td><span class="type-tag t-adv">Off-road</span></td><td class="r">4,999</td><td class="r">3,000 – 3,500</td><td class="r">4,750 – 4,999</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Spencer Pro Gauntlet</td><td><span class="type-tag t-tour">Touring Gauntlet</span></td><td class="r">5,999</td><td class="r">3,600 – 4,200</td><td class="r">5,700 – 5,999</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">9</td><td>Kruger Adventure</td><td><span class="type-tag t-adv">ADV Gauntlet</span></td><td class="r">6,999</td><td class="r">4,200 – 4,900</td><td class="r">6,650 – 6,999</td><td class="r margin-mid">28–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">10</td><td>Munro Premium Racing</td><td><span class="type-tag t-race">Racing</span></td><td class="r">7,999</td><td class="r">4,800 – 5,600</td><td class="r">7,600 – 7,999</td><td class="r margin-mid">28–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">ViaTerra — 8 units ordered</td><td class="r">8</td><td class="r">14,690</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── ROYAL ENFIELD ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Royal Enfield</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 28–35% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Urban Casual Mesh</td><td><span class="type-tag t-urban">Urban Casual</span></td><td class="r">1,500 – 2,000</td><td class="r">975 – 1,300</td><td class="r">1,425 – 1,900</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">3,413</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Street Ace V2.0</td><td><span class="type-tag t-mesh">Summer Mesh</span></td><td class="r">1,800 – 2,200</td><td class="r">1,150 – 1,400</td><td class="r">1,710 – 2,090</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">3,825</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Himalayan Commuter</td><td><span class="type-tag t-mesh">Commuter Mesh</span></td><td class="r">2,000 – 2,500</td><td class="r">1,300 – 1,650</td><td class="r">1,900 – 2,375</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,950</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Women's Street Mesh</td><td><span class="type-tag t-women">Women's Mesh</span></td><td class="r">2,200 – 2,800</td><td class="r">1,430 – 1,820</td><td class="r">2,090 – 2,660</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">3,250</td></tr>
+        <tr><td class="m-sno">5</td><td>TrailBlazer Off-Road</td><td><span class="type-tag t-adv">Off-road</span></td><td class="r">2,800 – 3,500</td><td class="r">1,800 – 2,275</td><td class="r">2,650 – 3,325</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">6</td><td>Touring Pro Gauntlet</td><td><span class="type-tag t-tour">Touring Gauntlet</span></td><td class="r">3,500 – 4,200</td><td class="r">2,250 – 2,800</td><td class="r">3,325 – 4,000</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>ADV Expedition</td><td><span class="type-tag t-adv">ADV Gauntlet</span></td><td class="r">3,800 – 4,500</td><td class="r">2,470 – 2,925</td><td class="r">3,610 – 4,275</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Winter Insulated Gauntlet</td><td><span class="type-tag t-tour">Winter Gauntlet</span></td><td class="r">4,000 – 4,800</td><td class="r">2,600 – 3,200</td><td class="r">3,800 – 4,560</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">9</td><td>Leather Racing</td><td><span class="type-tag t-race">Racing Leather</span></td><td class="r">5,000 – 6,000</td><td class="r">3,250 – 3,900</td><td class="r">4,750 – 5,700</td><td class="r margin-mid">28–34%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">10</td><td>Youth Adventure</td><td><span class="type-tag t-adv">Youth Off-road</span></td><td class="r">1,200 – 1,600</td><td class="r">780 – 1,040</td><td class="r">1,140 – 1,520</td><td class="r margin-mid">28–34%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">910</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Royal Enfield — 11 units ordered</td><td class="r">11</td><td class="r">14,348</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── CRAMSTER ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Cramster</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">8 models · 28–38% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Go</td><td><span class="type-tag t-urban">Urban Mesh</span></td><td class="r">999 – 1,299</td><td class="r">600 – 800</td><td class="r">950 – 1,250</td><td class="r margin-high">33–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">1,400</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Street Fit</td><td><span class="type-tag t-urban">Urban Casual</span></td><td class="r">1,299 – 1,699</td><td class="r">800 – 1,050</td><td class="r">1,235 – 1,615</td><td class="r margin-high">32–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">1,850</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Tempo V2</td><td><span class="type-tag t-mesh">Short-cuff Leather</span></td><td class="r">1,699 – 2,199</td><td class="r">1,050 – 1,350</td><td class="r">1,615 – 2,090</td><td class="r margin-mid">28–36%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,400</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Blaze 2.0</td><td><span class="type-tag t-mesh">Mesh Touring</span></td><td class="r">1,999 – 2,499</td><td class="r">1,250 – 1,550</td><td class="r">1,900 – 2,375</td><td class="r margin-mid">28–36%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">1,400</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Dagger</td><td><span class="type-tag t-race">Sport Short-cuff</span></td><td class="r">2,199 – 2,799</td><td class="r">1,350 – 1,750</td><td class="r">2,090 – 2,660</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">3,100</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Moda (women's)</td><td><span class="type-tag t-women">Women's Mesh</span></td><td class="r">1,499 – 1,999</td><td class="r">930 – 1,250</td><td class="r">1,425 – 1,900</td><td class="r margin-high">32–38%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">1,090</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>Escudo Pro</td><td><span class="type-tag t-tour">Touring Gauntlet</span></td><td class="r">2,799 – 3,299</td><td class="r">1,750 – 2,050</td><td class="r">2,660 – 3,135</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">5,700</td></tr>
+        <tr><td class="m-sno">8</td><td>Shield</td><td><span class="type-tag t-adv">Full Gauntlet ADV</span></td><td class="r">3,299 – 3,999</td><td class="r">2,050 – 2,500</td><td class="r">3,135 – 3,800</td><td class="r margin-mid">28–35%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Cramster — 13 units ordered</td><td class="r">13</td><td class="r">16,940</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CATEGORY 5 — PROTECTORS
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>05 · PROTECTORS</h2>
+    <span class="cat-meta">6 brands · 56 models · CE EN 1621-1/2 Level 1/2 · 18% GST · HSN 9506 <span class="cat-budget">· ₹1,20,000 · 61 units</span><span class="cat-prio a">A</span></span>
+  </div>
+
+  <!-- ── RYNOX KNEE GUARDS ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Rynox — Knee Guards</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">9 models · 33–42% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr><td class="m-sno">1</td><td>Kids Knee Guard</td><td><span class="type-tag t-strap">Youth K+S</span></td><td class="r">1,500 – 2,000</td><td class="r">875 – 1,150</td><td class="r">1,300 – 1,800</td><td class="r margin-high">35–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Urban Knee Guard</td><td><span class="type-tag t-strap">Low-profile Street</span></td><td class="r">1,800 – 2,400</td><td class="r">1,050 – 1,400</td><td class="r">1,600 – 2,100</td><td class="r margin-high">34–42%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">6,125</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Cramster Flux</td><td><span class="type-tag t-strap">Soft CE K+S</span></td><td class="r">2,200 – 2,900</td><td class="r">1,300 – 1,700</td><td class="r">2,000 – 2,600</td><td class="r margin-high">34–41%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">3,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Storm Evo Knee Guard</td><td><span class="type-tag t-hard">Hard-shell K+S</span></td><td class="r">2,000 – 2,800</td><td class="r">1,150 – 1,650</td><td class="r">1,800 – 2,500</td><td class="r margin-high">35–42%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,800</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Air GT Knee Guard</td><td><span class="type-tag t-strap">Ventilated CE K+S</span></td><td class="r">2,500 – 3,200</td><td class="r">1,450 – 1,900</td><td class="r">2,200 – 2,800</td><td class="r margin-high">35–42%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">3,350</td></tr>
+        <tr><td class="m-sno">6</td><td>Tornado Pro Knee Guard</td><td><span class="type-tag t-strap">Touring CE K+S</span></td><td class="r">2,800 – 3,500</td><td class="r">1,650 – 2,050</td><td class="r">2,500 – 3,100</td><td class="r margin-high">34–41%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>Cramster Rage Bionic</td><td><span class="type-tag t-strap">CE K+S</span></td><td class="r">2,800 – 3,500</td><td class="r">1,650 – 2,050</td><td class="r">2,500 – 3,100</td><td class="r margin-high">34–41%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Off-Road MX</td><td><span class="type-tag t-mx">MX Hard-shell</span></td><td class="r">3,000 – 4,000</td><td class="r">1,800 – 2,400</td><td class="r">2,700 – 3,600</td><td class="r margin-high">33–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">9</td><td>Bastion CE Level 2</td><td><span class="type-tag t-ce2">CE Level 2</span></td><td class="r">3,000 – 3,800</td><td class="r">1,800 – 2,300</td><td class="r">2,700 – 3,400</td><td class="r margin-high">33–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">4,100</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Rynox — Knee Guards — 13 units ordered</td><td class="r">13</td><td class="r">19,375</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── PROBIKER ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">ProBiker</span>
+      <span class="bh-meta">China / India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">8 models · 45–55% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr><td class="m-sno">1</td><td>Kids Guard</td><td><span class="type-tag t-strap">Youth K+S</span></td><td class="r">1,200 – 1,800</td><td class="r">600 – 900</td><td class="r">1,100 – 1,650</td><td class="r margin-high">45–55%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Economy K+E Combo</td><td><span class="type-tag t-combo">Budget Combo</span></td><td class="r">1,500 – 2,299</td><td class="r">750 – 1,100</td><td class="r">1,350 – 2,000</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">2,775</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Free-size Knee Guard</td><td><span class="type-tag t-strap">Budget Strap-on</span></td><td class="r">1,840 – 3,262</td><td class="r">900 – 1,450</td><td class="r">1,650 – 2,650</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,350</td></tr>
+        <tr><td class="m-sno">4</td><td>Multicolor Knee Guard</td><td><span class="type-tag t-strap">Budget Strap-on</span></td><td class="r">1,840 – 2,300</td><td class="r">900 – 1,100</td><td class="r">1,650 – 2,000</td><td class="r margin-high">45–55%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Racing Slider Guard</td><td><span class="type-tag t-strap">Racing Style</span></td><td class="r">1,999 – 2,500</td><td class="r">980 – 1,200</td><td class="r">1,800 – 2,200</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,180</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Long Knee &amp; Shin Guard</td><td><span class="type-tag t-hard">Extended K+S</span></td><td class="r">2,000 – 2,600</td><td class="r">980 – 1,250</td><td class="r">1,800 – 2,250</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,230</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>K+E 4pc Set</td><td><span class="type-tag t-combo">Combo Set</span></td><td class="r">2,299 – 3,262</td><td class="r">1,100 – 1,500</td><td class="r">2,000 – 2,750</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,600</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>Pro Series Guard</td><td><span class="type-tag t-strap">Upgraded K+S</span></td><td class="r">2,500 – 3,000</td><td class="r">1,200 – 1,450</td><td class="r">2,100 – 2,600</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,650</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">ProBiker — 13 units ordered</td><td class="r">13</td><td class="r">14,785</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── FOX RACING ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Fox Racing</span>
+      <span class="bh-meta">USA · <span class="tier tier-premium">Premium</span></span>
+      <span class="bh-count">9 models · 25–33% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr><td class="m-sno">1</td><td>Peewee Titan Y+E Set</td><td><span class="type-tag t-combo">Youth Combo</span></td><td class="r">2,500 – 3,500</td><td class="r">1,650 – 2,275</td><td class="r">2,250 – 3,150</td><td class="r margin-mid">28–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">2</td><td>Youth Launch Knee Guard</td><td><span class="type-tag t-mx">Youth MX</span></td><td class="r">2,800 – 4,000</td><td class="r">1,850 – 2,600</td><td class="r">2,500 – 3,600</td><td class="r margin-mid">28–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">3</td><td>Enduro Knee Sleeve</td><td><span class="type-tag t-strap">Soft Sleeve</span></td><td class="r">3,000 – 4,000</td><td class="r">2,000 – 2,600</td><td class="r">2,700 – 3,600</td><td class="r margin-mid">28–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Titan Sport Knee Guard</td><td><span class="type-tag t-mx">MX Strap-on</span></td><td class="r">3,000 – 4,500</td><td class="r">2,000 – 2,900</td><td class="r">2,700 – 4,000</td><td class="r margin-mid">28–33%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">7,350</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Titan Race Knee Guard</td><td><span class="type-tag t-mx">MX Hard-shell</span></td><td class="r">3,500 – 5,000</td><td class="r">2,300 – 3,250</td><td class="r">3,150 – 4,500</td><td class="r margin-mid">28–33%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">2,775</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Main Knee Guard</td><td><span class="type-tag t-mx">MX Mid-range</span></td><td class="r">3,500 – 5,000</td><td class="r">2,300 – 3,250</td><td class="r">3,150 – 4,500</td><td class="r margin-mid">28–33%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">5,550</td></tr>
+        <tr><td class="m-sno">7</td><td>Launch Knee &amp; Shin</td><td><span class="type-tag t-mx">MX Hard K+S</span></td><td class="r">5,000 – 7,500</td><td class="r">3,350 – 4,875</td><td class="r">4,500 – 6,750</td><td class="r margin-mid">27–33%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Launch Pro Knee Guard</td><td><span class="type-tag t-mx">MX Hinged</span></td><td class="r">6,000 – 9,000</td><td class="r">4,020 – 5,850</td><td class="r">5,400 – 8,100</td><td class="r margin-mid">26–32%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">9</td><td>Launch Pro D3O</td><td><span class="type-tag t-ce2">CE L2 MX Hinged</span></td><td class="r">9,000 – 13,000</td><td class="r">6,000 – 8,450</td><td class="r">8,100 – 11,700</td><td class="r margin-mid">25–32%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Fox Racing — 6 units ordered</td><td class="r">6</td><td class="r">15,675</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── RYNOX BODY ARMOR ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Rynox — Body Armor</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 30–45% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Back Protector Insert</td><td><span class="type-tag t-ce2">Back Protector L2</span></td><td class="r">1,500 – 2,500</td><td class="r">850 – 1,500</td><td class="r">1,300 – 2,200</td><td class="r margin-high">38–45%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">4,700</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Air Flow Chest Protector</td><td><span class="type-tag t-hard">Chest Protector</span></td><td class="r">900 – 1,600</td><td class="r">500 – 950</td><td class="r">800 – 1,400</td><td class="r margin-high">38–45%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">2,900</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Knee / Shoulder Armor Set</td><td><span class="type-tag t-strap">Limb Armor L2</span></td><td class="r">1,200 – 2,000</td><td class="r">650 – 1,150</td><td class="r">1,000 – 1,800</td><td class="r margin-high">38–45%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">3,600</td></tr>
+        <tr><td class="m-sno">4</td><td>H2GO Airbag-ready Base Layer</td><td><span class="type-tag t-combo">Armor Base Layer</span></td><td class="r">2,500 – 4,000</td><td class="r">1,500 – 2,500</td><td class="r">2,200 – 3,600</td><td class="r margin-high">35–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Advento</td><td><span class="type-tag t-combo">Entry Armor Jacket</span></td><td class="r">5,000 – 6,500</td><td class="r">3,000 – 4,000</td><td class="r">4,300 – 5,800</td><td class="r margin-high">38–45%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">7,000</td></tr>
+        <tr><td class="m-sno">6</td><td>Urban X</td><td><span class="type-tag t-combo">Mesh Armor Jacket L2</span></td><td class="r">7,000 – 8,500</td><td class="r">4,200 – 5,200</td><td class="r">6,000 – 7,500</td><td class="r margin-high">35–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>Stealth Evo 3</td><td><span class="type-tag t-rain">WP Armor Jacket</span></td><td class="r">8,000 – 10,500</td><td class="r">5,000 – 6,500</td><td class="r">7,000 – 9,500</td><td class="r margin-high">33–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Air GT 3 / Storm Evo 3</td><td><span class="type-tag t-combo">Touring Armor Jacket L2</span></td><td class="r">9,000 – 12,000</td><td class="r">5,500 – 7,500</td><td class="r">8,000 – 11,000</td><td class="r margin-high">35–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">9</td><td>Tornado Pro 3</td><td><span class="type-tag t-tour">Touring Jacket L2</span></td><td class="r">12,000 – 15,000</td><td class="r">7,500 – 9,500</td><td class="r">10,500 – 14,000</td><td class="r margin-mid">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">10</td><td>Quest Pro</td><td><span class="type-tag t-adv">ADV Jacket L2</span></td><td class="r">14,000 – 17,000</td><td class="r">9,000 – 11,000</td><td class="r">12,500 – 16,000</td><td class="r margin-mid">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Rynox — Body Armor — 14 units ordered</td><td class="r">14</td><td class="r">18,200</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── ROYAL ENFIELD ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Royal Enfield</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">10 models · 22–35% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Back Protector Insert</td><td><span class="type-tag t-ce2">Back Protector L2</span></td><td class="r">1,200 – 2,000</td><td class="r">700 – 1,300</td><td class="r">1,000 – 1,800</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Chest Protector Insert</td><td><span class="type-tag t-hard">Chest Protector</span></td><td class="r">900 – 1,500</td><td class="r">550 – 950</td><td class="r">800 – 1,300</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">1,500</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Streetwind Eco V2</td><td><span class="type-tag t-combo">Entry Mesh Jacket</span></td><td class="r">6,400</td><td class="r">3,200 – 3,900</td><td class="r">4,436</td><td class="r margin-mid">25–32%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">7,100</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Streetwind V3</td><td><span class="type-tag t-combo">Mesh Armor Jacket</span></td><td class="r">5,900</td><td class="r">3,800 – 4,400</td><td class="r">5,300</td><td class="r margin-mid">25–32%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">4,100</td></tr>
+        <tr><td class="m-sno">5</td><td>Streetwind Pro</td><td><span class="type-tag t-combo">Mesh Armor Jacket L2</span></td><td class="r">8,490</td><td class="r">4,500 – 5,300</td><td class="r">5,700 – 6,500</td><td class="r margin-mid">25–35%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Riding Armor Gloves + Combo</td><td><span class="type-tag t-combo">Protection Combo</span></td><td class="r">2,000 – 3,500</td><td class="r">1,300 – 2,400</td><td class="r">1,800 – 3,200</td><td class="r margin-mid">25–32%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">1,850</td></tr>
+        <tr><td class="m-sno">7</td><td>Explorer V3</td><td><span class="type-tag t-combo">4-season Armor Jacket</span></td><td class="r">11,000 – 13,000</td><td class="r">7,000 – 9,000</td><td class="r">9,000 – 12,000</td><td class="r margin-mid">22–30%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>Windfarer V2</td><td><span class="type-tag t-tour">Touring Jacket L2</span></td><td class="r">10,000 – 11,000</td><td class="r">5,000 – 6,500</td><td class="r">7,076</td><td class="r margin-mid">25–32%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,750</td></tr>
+        <tr><td class="m-sno">9</td><td>Darcha</td><td><span class="type-tag t-adv">ADV Touring Jacket</span></td><td class="r">12,000 – 15,000</td><td class="r">8,000 – 10,500</td><td class="r">10,000 – 14,000</td><td class="r margin-mid">22–30%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">10</td><td>CrossRoader</td><td><span class="type-tag t-adv">ADV Full Armor Jacket</span></td><td class="r">14,950</td><td class="r">10,000 – 11,500</td><td class="r">13,000 – 14,950</td><td class="r margin-mid">22–30%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Royal Enfield — 9 units ordered</td><td class="r">9</td><td class="r">22,300</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── ALPINESTARS ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Alpinestars</span>
+      <span class="bh-meta">Italy · <span class="tier tier-luxury">Luxury</span></span>
+      <span class="bh-count">10 models · 25–32% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Nucleon KR-1i / KR-2i</td><td><span class="type-tag t-strap">Back Protector Insert</span></td><td class="r">4,500 – 6,000</td><td class="r">3,000 – 4,300</td><td class="r">4,000 – 5,500</td><td class="r margin-mid">25–30%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">14,600</td></tr>
+        <tr><td class="m-sno">2</td><td>Nucleon Plasma</td><td><span class="type-tag t-strap">Back Protector Insert L2</span></td><td class="r">5,000 – 7,000</td><td class="r">3,400 – 4,900</td><td class="r">4,500 – 6,500</td><td class="r margin-mid">25–30%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">3</td><td>Paddock Chest &amp; Back Set</td><td><span class="type-tag t-combo">Protection Set</span></td><td class="r">5,000 – 7,000</td><td class="r">3,500 – 5,000</td><td class="r">4,700 – 6,500</td><td class="r margin-mid">25–30%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Nucleon Flex Pro</td><td><span class="type-tag t-hard">Chest Protector</span></td><td class="r">6,000 – 8,500</td><td class="r">4,100 – 6,000</td><td class="r">5,500 – 8,000</td><td class="r margin-mid">25–30%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">5</td><td>Nucleon KR-Cell</td><td><span class="type-tag t-ce2">Back Protector L2</span></td><td class="r">7,000 – 9,000</td><td class="r">4,700 – 6,300</td><td class="r">6,500 – 8,500</td><td class="r margin-mid">25–32%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">6</td><td>Sequence MX Chest / Roost</td><td><span class="type-tag t-mx">MX Roost Deflector</span></td><td class="r">7,000 – 10,000</td><td class="r">4,900 – 7,300</td><td class="r">6,500 – 9,500</td><td class="r margin-mid">25–30%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>A-1 Roost Guard Vest</td><td><span class="type-tag t-mx">Roost Guard Vest</span></td><td class="r">9,000 – 13,000</td><td class="r">6,300 – 9,000</td><td class="r">8,500 – 12,000</td><td class="r margin-mid">25–30%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">7,650</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>Nucleon KR-3</td><td><span class="type-tag t-ce2">Off-road Back Protector L2</span></td><td class="r">9,000 – 12,000</td><td class="r">6,300 – 8,300</td><td class="r">8,500 – 11,000</td><td class="r margin-mid">25–30%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">7,300</td></tr>
+        <tr><td class="m-sno">9</td><td>Bionic Action</td><td><span class="type-tag t-combo">Full Body Armor Jacket</span></td><td class="r">12,000 – 16,000</td><td class="r">8,300 – 11,500</td><td class="r">11,000 – 15,000</td><td class="r margin-mid">25–30%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">10</td><td>Bionic Tech V3</td><td><span class="type-tag t-ce2">Race Back Protector L2</span></td><td class="r">14,000 – 19,000</td><td class="r">9,800 – 13,500</td><td class="r">13,000 – 18,000</td><td class="r margin-mid">25–28%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Alpinestars — 6 units ordered</td><td class="r">6</td><td class="r">29,550</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CATEGORY 6 — SHOES & BOOTS
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>06 · SHOES &amp; BOOTS</h2>
+    <span class="cat-meta">3 brands · 24 models · CE EN 13634 voluntary · 18% GST · HSN 6401/6402/6403 <span class="cat-budget">· ₹1,00,000 · 24 units</span><span class="cat-prio b">B</span></span>
+  </div>
+
+  <!-- ── SOLACE ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Solace</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget–Mid</span></span>
+      <span class="bh-count">8 models · 38–48% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>WP Over Boots</td><td><span class="type-tag t-rain">Rain Over-boot</span></td><td class="r">1,950 – 2,400</td><td class="r">1,050 – 1,300</td><td class="r">1,800 – 2,200</td><td class="r margin-high">40–48%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,350</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Vibe Riding Shoes</td><td><span class="type-tag t-urban">Riding Sneaker</span></td><td class="r">4,500 – 5,500</td><td class="r">2,600 – 3,300</td><td class="r">4,200 – 5,200</td><td class="r margin-high">38–45%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">5,900</td></tr>
+        <tr><td class="m-sno">3</td><td>Scout (B.Neon)</td><td><span class="type-tag t-urban">Urban Short Boot</span></td><td class="r">5,200 – 6,000</td><td class="r">3,000 – 3,600</td><td class="r">4,800 – 5,500</td><td class="r margin-high">38–45%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Suska Core WP Socks</td><td><span class="type-tag t-rain">WP Riding Socks</span></td><td class="r">3,000 – 3,400</td><td class="r">1,700 – 2,100</td><td class="r">2,800 – 3,200</td><td class="r margin-high">38–45%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Amp Riding Boots</td><td><span class="type-tag t-tour">Touring Boot</span></td><td class="r">6,500 – 8,500</td><td class="r">3,800 – 4,900</td><td class="r">6,000 – 8,000</td><td class="r margin-high">38–44%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">8,700</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Combat WP Boots</td><td><span class="type-tag t-tour">Touring WP</span></td><td class="r">7,000 – 9,000</td><td class="r">4,000 – 5,200</td><td class="r">6,500 – 8,500</td><td class="r margin-high">38–45%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">9,200</td></tr>
+        <tr><td class="m-sno">7</td><td>Rove ADV Boots</td><td><span class="type-tag t-adv">Adventure Boot</span></td><td class="r">8,000 – 10,000</td><td class="r">4,600 – 5,800</td><td class="r">7,500 – 9,500</td><td class="r margin-high">38–45%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>Trailblazer ADV</td><td><span class="type-tag t-adv">Adventure Boot</span></td><td class="r">9,000 – 11,000</td><td class="r">5,200 – 6,500</td><td class="r">8,500 – 10,500</td><td class="r margin-high">38–42%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,850</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Solace — 9 units ordered</td><td class="r">9</td><td class="r">32,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── RAIDA ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Raida</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">8 models · 38–48% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>AquaDry Over Boots</td><td><span class="type-tag t-rain">Rain Over-boot</span></td><td class="r">1,800 – 2,500</td><td class="r">1,000 – 1,400</td><td class="r">1,700 – 2,300</td><td class="r margin-high">40–48%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">1,200</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Ace Riding Shoes</td><td><span class="type-tag t-urban">Riding Sneaker</span></td><td class="r">5,000 – 6,500</td><td class="r">2,900 – 3,900</td><td class="r">4,700 – 6,000</td><td class="r margin-high">38–44%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">6,800</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Urbane Boots</td><td><span class="type-tag t-urban">Urban Riding Boot</span></td><td class="r">6,000 – 7,500</td><td class="r">3,500 – 4,500</td><td class="r">5,700 – 7,000</td><td class="r margin-high">38–44%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">8,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Explorer (Black)</td><td><span class="type-tag t-adv">ADV Touring Boot</span></td><td class="r">7,450 – 8,500</td><td class="r">4,400 – 5,300</td><td class="r">7,000 – 8,000</td><td class="r margin-high">38–45%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">4,850</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Tourer Boots</td><td><span class="type-tag t-tour">Touring Boot</span></td><td class="r">8,000 – 9,500</td><td class="r">4,700 – 5,700</td><td class="r">7,500 – 9,000</td><td class="r margin-high">38–42%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">5,200</td></tr>
+        <tr><td class="m-sno">6</td><td>Explorer V2</td><td><span class="type-tag t-adv">ADV Boot</span></td><td class="r">8,500 – 10,000</td><td class="r">5,000 – 6,000</td><td class="r">8,000 – 9,500</td><td class="r margin-high">38–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">7</td><td>Explorer Pro</td><td><span class="type-tag t-adv">ADV Boot</span></td><td class="r">9,000 – 11,000</td><td class="r">5,300 – 6,600</td><td class="r">8,500 – 10,500</td><td class="r margin-high">38–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">8</td><td>Trail Boots</td><td><span class="type-tag t-adv">Off-road ADV</span></td><td class="r">9,500 – 12,000</td><td class="r">5,600 – 7,200</td><td class="r">9,000 – 11,000</td><td class="r margin-high">38–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Raida — 7 units ordered</td><td class="r">7</td><td class="r">26,050</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── ORAZO ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Orazo</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Budget–Mid</span></span>
+      <span class="bh-count">8 models · 36–44% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr><td class="m-sno">1</td><td>Street</td><td><span class="type-tag t-urban">Riding Sneaker</span></td><td class="r">2,499 – 3,299</td><td class="r">1,500 – 2,000</td><td class="r">2,300 – 3,100</td><td class="r margin-high">37–43%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Urban</td><td><span class="type-tag t-urban">Casual Riding Shoe</span></td><td class="r">2,999 – 3,799</td><td class="r">1,750 – 2,250</td><td class="r">2,750 – 3,500</td><td class="r margin-high">37–43%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">4,000</td></tr>
+        <tr><td class="m-sno">3</td><td>Sprint</td><td><span class="type-tag t-urban">Short Urban Boot</span></td><td class="r">3,799 – 4,799</td><td class="r">2,250 – 2,750</td><td class="r">3,500 – 4,400</td><td class="r margin-high">37–43%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Tornado</td><td><span class="type-tag t-tour">Touring Short Boot</span></td><td class="r">4,999 – 5,999</td><td class="r">2,750 – 3,250</td><td class="r">4,500 – 5,300</td><td class="r margin-high">37–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">5</td><td>Ranger</td><td><span class="type-tag t-tour">Mid Touring Boot</span></td><td class="r">5,999 – 7,499</td><td class="r">3,750 – 4,250</td><td class="r">5,500 – 6,900</td><td class="r margin-high">37–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Storm WP</td><td><span class="type-tag t-rain">WP Touring Boot</span></td><td class="r">6,999 – 8,999</td><td class="r">4,500 – 5,000</td><td class="r">6,800 – 7,800</td><td class="r margin-high">36–42%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">4,750</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>Recon</td><td><span class="type-tag t-adv">Adventure Boot</span></td><td class="r">8,499 – 10,999</td><td class="r">5,750 – 6,250</td><td class="r">8,500 – 9,800</td><td class="r margin-high">36–42%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">12,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>Expedition</td><td><span class="type-tag t-adv">Full ADV Boot</span></td><td class="r">9,999 – 12,499</td><td class="r">6,500 – 7,500</td><td class="r">9,700 – 11,500</td><td class="r margin-mid">36–41%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">21,000</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Orazo — 8 units ordered</td><td class="r">8</td><td class="r">41,750</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+
+<!-- ══════════════════════════════════════════════
+     CATEGORY 7 — TOURING LUGGAGE
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>07 · TOURING LUGGAGE</h2>
+    <span class="cat-meta">3 brands · 17 models · 18% GST · HSN 4202 <span class="cat-budget">· ₹70,000 · 26 units</span><span class="cat-prio c">C</span></span>
+  </div>
+
+  <!-- ── VIATERRA ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">ViaTerra</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">6 models · 30–40% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Fly Tank Bag</td><td><span class="type-tag t-tank">Tank Bag (Magnetic)</span></td><td class="r">1,199 – 1,499</td><td class="r">750 – 1,000</td><td class="r">1,050 – 1,399</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">4,375</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Leh Drybag</td><td><span class="type-tag t-drybag">Dry Bag (WP)</span></td><td class="r">2,999 – 3,599</td><td class="r">1,900 – 2,400</td><td class="r">2,700 – 3,399</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">4,300</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Claw Mini 50L</td><td><span class="type-tag t-tail">Tail Pack</span></td><td class="r">3,499 – 4,199</td><td class="r">2,200 – 2,800</td><td class="r">3,150 – 3,899</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">7,500</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Oxus 50L Tail Bag</td><td><span class="type-tag t-tail">Tail Pack</span></td><td class="r">4,999 – 5,999</td><td class="r">3,150 – 4,000</td><td class="r">4,500 – 5,599</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">7,150</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Condor 70L Tail Bag</td><td><span class="type-tag t-tail">Tail Pack (Large)</span></td><td class="r">5,999 – 7,199</td><td class="r">3,500 – 5,000</td><td class="r">5,400 – 6,799</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">12,750</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Hammerhead Saddle Bags</td><td><span class="type-tag t-saddle">Saddle Bag Pair</span></td><td class="r">6,999 – 8,499</td><td class="r">4,500 – 5,500</td><td class="r">6,300 – 7,999</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">20,000</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">ViaTerra — 19 units ordered</td><td class="r">19</td><td class="r">56,075</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── RYNOX ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Rynox</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">6 models · 30–38% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Vantage Tank Bag</td><td><span class="type-tag t-tank">Tank Bag</span></td><td class="r">3,550 – 4,200</td><td class="r">2,200 – 2,750</td><td class="r">3,200 – 3,900</td><td class="r margin-high">30–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">4,950</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Nomad 50L</td><td><span class="type-tag t-tail">Tail / Seat Bag</span></td><td class="r">3,999 – 4,999</td><td class="r">2,500 – 3,250</td><td class="r">3,600 – 4,700</td><td class="r margin-high">30–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">5,750</td></tr>
+        <tr><td class="m-sno">3</td><td>Orion 70L Dry Bag</td><td><span class="type-tag t-drybag">Dry Bag (WP)</span></td><td class="r">4,500 – 5,500</td><td class="r">2,850 – 3,600</td><td class="r">4,100 – 5,100</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Optimus Saddle Bags</td><td><span class="type-tag t-saddle">Saddle Bag Pair</span></td><td class="r">5,500 – 6,800</td><td class="r">3,500 – 4,500</td><td class="r">5,000 – 6,300</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">5</td><td>Fly 65L Saddle Bags</td><td><span class="type-tag t-saddle">Saddle Bag Pair</span></td><td class="r">6,500 – 7,550</td><td class="r">4,100 – 4,900</td><td class="r">5,900 – 7,000</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">6</td><td>Zephyr Tank Bag</td><td><span class="type-tag t-tank">Tank Bag (Magnetic)</span></td><td class="r">4,500 – 5,500</td><td class="r">2,850 – 3,600</td><td class="r">4,100 – 5,100</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Rynox — 4 units ordered</td><td class="r">4</td><td class="r">10,700</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── GUARDIAN GEARS ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Guardian Gears</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">5 models · 30–45% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Shark Universal 28L</td><td><span class="type-tag t-tank">Tank Bag (Strap)</span></td><td class="r">1,199+</td><td class="r">650 – 850</td><td class="r">1,050 – 1,199</td><td class="r margin-high">30–45%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">1,500</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Jaws Magnetic 28L</td><td><span class="type-tag t-tank">Tank Bag (Magnetic)</span></td><td class="r">1,800+</td><td class="r">950 – 1,250</td><td class="r">1,600 – 1,800</td><td class="r margin-high">30–45%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">1,100</td></tr>
+        <tr><td class="m-sno">3</td><td>Mustang 50L</td><td><span class="type-tag t-saddle">Saddle Bag Pair</span></td><td class="r">5,599+</td><td class="r">3,150 – 3,900</td><td class="r">5,000 – 5,599</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Rhino 70L Tail Bag</td><td><span class="type-tag t-tail">Tail Bag</span></td><td class="r">5,799+</td><td class="r">3,300 – 4,000</td><td class="r">5,200 – 5,799</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">5</td><td>Stallion 65L</td><td><span class="type-tag t-saddle">Saddle Bag Pair</span></td><td class="r">6,299+</td><td class="r">3,500 – 4,400</td><td class="r">5,600 – 6,299</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Guardian Gears — 3 units ordered</td><td class="r">3</td><td class="r">2,600</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CATEGORY 8 — RAIN GEAR
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>08 · RAIN GEAR</h2>
+    <span class="cat-meta">3 brands · 12 models · Highly seasonal (Jun–Sep monsoon, Nov–Feb winter) · 18% GST <span class="cat-budget">· ₹51,625 · 42 units</span><span class="cat-prio a">A</span></span>
+  </div>
+
+  <!-- ── RYNOX ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Rynox</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">6 models · 25–42% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>H2GO Rain Jacket (Standard)</td><td><span class="type-tag t-rain">Rain Jacket</span></td><td class="r">1,350 – 1,550</td><td class="r">800 – 1,000</td><td class="r">1,250 – 1,450</td><td class="r margin-high">33–40%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">3,600</td></tr>
+        <tr><td class="m-sno">2</td><td>H2GO Rain Liner</td><td><span class="type-tag t-rain">Over-armour Layer</span></td><td class="r">1,600 – 2,000</td><td class="r">1,000 – 1,300</td><td class="r">1,500 – 1,900</td><td class="r margin-mid">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>H2GO Pro 3 Rain Jacket</td><td><span class="type-tag t-rain">Rain Jacket</span></td><td class="r">1,550 – 1,700</td><td class="r">900 – 1,100</td><td class="r">1,400 – 1,550</td><td class="r margin-high">35–42%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">4,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>H2GO Pro 3 Rain Pants</td><td><span class="type-tag t-rain">Rain Pants</span></td><td class="r">1,450 – 1,550</td><td class="r">850 – 1,050</td><td class="r">1,300 – 1,500</td><td class="r margin-high">35–42%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">2,850</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>H2GO Pro Waterproof Socks</td><td><span class="type-tag t-rain">WP Socks</span></td><td class="r">3,450</td><td class="r">2,200 – 2,600</td><td class="r">3,100 – 3,450</td><td class="r margin-mid">25–33%</td><td class="r qty-alloc">6</td><td class="r qty-alloc">14,400</td></tr>
+        <tr><td class="m-sno">6</td><td>H2GO Evo Waterproof Socks</td><td><span class="type-tag t-rain">WP Socks Premium</span></td><td class="r">3,850</td><td class="r">2,500 – 2,900</td><td class="r">3,500 – 3,850</td><td class="r margin-mid">25–32%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Rynox — 17 units ordered</td><td class="r">17</td><td class="r">24,850</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── VIATERRA ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">ViaTerra</span>
+      <span class="bh-meta">India · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">4 models · 28–40% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>B100 Rain Jacket</td><td><span class="type-tag t-rain">Rain Jacket</span></td><td class="r">999</td><td class="r">600 – 720</td><td class="r">899 – 999</td><td class="r margin-high">28–40%</td><td class="r qty-alloc">7</td><td class="r qty-alloc">4,620</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>B100 Rain Pants</td><td><span class="type-tag t-rain">Rain Pants</span></td><td class="r">999</td><td class="r">600 – 720</td><td class="r">899 – 999</td><td class="r margin-high">28–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">1,980</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>M200 Compact Rain Jacket</td><td><span class="type-tag t-rain">Rain Jacket (Packable)</span></td><td class="r">1,849</td><td class="r">1,150 – 1,350</td><td class="r">1,650 – 1,849</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">8</td><td class="r qty-alloc">10,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>M200 Rain Pants</td><td><span class="type-tag t-rain">Rain Pants (Packable)</span></td><td class="r">1,849</td><td class="r">1,150 – 1,350</td><td class="r">1,650 – 1,849</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">1,250</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">ViaTerra — 19 units ordered</td><td class="r">19</td><td class="r">17,850</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── SOLACE ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Solace</span>
+      <span class="bh-meta">India · <span class="tier tier-mid">Mid</span></span>
+      <span class="bh-count">2 models · 28–35% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Rain Jacket</td><td><span class="type-tag t-rain">Rain Jacket</span></td><td class="r">1,800 – 2,800</td><td class="r">1,150 – 1,900</td><td class="r">1,600 – 2,600</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">4,575</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Rain Pants</td><td><span class="type-tag t-rain">Rain Pants</span></td><td class="r">1,800 – 2,600</td><td class="r">1,150 – 1,750</td><td class="r">1,600 – 2,400</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">4,350</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Solace — 6 units ordered</td><td class="r">6</td><td class="r">8,925</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CATEGORY 9 — ACCESSORIES
+══════════════════════════════════════════════ -->
+<div class="category">
+  <div class="cat-header" onclick="toggleCat(this)">
+    <span class="toggle-arrow">▼</span>
+    <h2>09 · ACCESSORIES</h2>
+    <span class="cat-meta">9 accessories · 58 models · 18% GST · HSN 8302/8518/8714 <span class="cat-budget">· ₹70,000 · 128 units</span><span class="cat-prio c">C</span></span>
+  </div>
+
+  <!-- ── PHONE MOUNT ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Phone Mount</span>
+      <span class="bh-meta">Generic &amp; Branded · <span class="tier tier-mid">Budget – Premium</span></span>
+      <span class="bh-count">6 models · 28–55% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">Generic</td></tr>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Generic Bar Clamp Mount</td><td><span class="type-tag t-mount">Bar Clamp Mount</span></td><td class="r">200 – 400</td><td class="r">70 – 200</td><td class="r">150 – 350</td><td class="r margin-high">40–55%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">675</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>360° Universal RAM Style</td><td><span class="type-tag t-mount">360° Mount</span></td><td class="r">600 – 900</td><td class="r">280 – 480</td><td class="r">500 – 800</td><td class="r margin-high">40–50%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">1,520</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Vibration Dampened Mount</td><td><span class="type-tag t-mount">Dampened Mount</span></td><td class="r">1,500 – 2,200</td><td class="r">600 – 1,000</td><td class="r">1,200 – 1,800</td><td class="r margin-high">40–50%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">2,400</td></tr>
+        <tr class="brand-sep"><td colspan="9">Quad Lock</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Quad Lock Universal Adaptor</td><td><span class="type-tag t-mount">Case-less Adaptor</span></td><td class="r">1,500 – 1,800</td><td class="r">850 – 1,150</td><td class="r">1,400 – 1,700</td><td class="r margin-high">35–40%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">2,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Quad Lock Handlebar Mount</td><td><span class="type-tag t-mount">Handlebar Mount</span></td><td class="r">5,000 – 5,500</td><td class="r">3,000 – 3,700</td><td class="r">4,500 – 5,200</td><td class="r margin-mid">28–35%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">3,350</td></tr>
+        <tr><td class="m-sno">6</td><td>Wireless Charging Mount (WP)</td><td><span class="type-tag t-nav">WP Wireless Charger</span></td><td class="r">8,000 – 10,000</td><td class="r">5,000 – 7,000</td><td class="r">7,500 – 9,500</td><td class="r margin-mid">25–32%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Phone Mount — 15 units ordered</td><td class="r">15</td><td class="r">9,945</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── INTERCOM ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Intercom</span>
+      <span class="bh-meta">BlueArmor · Cardo · Sena · <span class="tier tier-mid">Budget – Premium</span></span>
+      <span class="bh-count">6 models · 13–45% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">BlueArmor</td></tr>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>BC1 (Solo BT Headset)</td><td><span class="type-tag t-bt">Solo BT Headset</span></td><td class="r">1,800 – 2,500</td><td class="r">900 – 1,300</td><td class="r">1,500 – 2,200</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">3,300</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>BC3 (3-Rider BT Intercom)</td><td><span class="type-tag t-bt">Entry BT Intercom</span></td><td class="r">2,800 – 3,800</td><td class="r">1,500 – 2,000</td><td class="r">2,500 – 3,400</td><td class="r margin-high">28–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">5,250</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>BC5 (5-Rider BT Intercom)</td><td><span class="type-tag t-bt">Mid BT Intercom</span></td><td class="r">4,500 – 6,000</td><td class="r">2,400 – 3,000</td><td class="r">4,000 – 5,500</td><td class="r margin-mid">28–38%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">5,400</td></tr>
+        <tr class="brand-sep"><td colspan="9">Cardo / Sena</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Premium Entry (Cardo Spirit / Sena SMH5)</td><td><span class="type-tag t-bt">Premium Entry BT</span></td><td class="r">8,000 – 17,000</td><td class="r">6,300 – 9,400</td><td class="r">7,999 – 16,999</td><td class="r margin-low">15–22%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">7,850</td></tr>
+        <tr><td class="m-sno">5</td><td>Mesh Mid (Cardo Freecom / Fodsports M1-S)</td><td><span class="type-tag t-bt">Mesh BT Intercom</span></td><td class="r">5,500 – 29,000</td><td class="r">2,500 – 24,500</td><td class="r">4,800 – 28,500</td><td class="r margin-mid">25–45%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">6</td><td>Flagship Mesh (Cardo Packtalk / Sena 50S)</td><td><span class="type-tag t-bt">Flagship Mesh</span></td><td class="r">35,500 – 47,000</td><td class="r">30,000 – 41,000</td><td class="r">35,000 – 46,000</td><td class="r margin-low">13–16%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Intercom — 9 units ordered</td><td class="r">9</td><td class="r">21,800</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── BOTTLE HOLDER ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Bottle Holder</span>
+      <span class="bh-meta">Generic · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">4 models · 45–65% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">Generic</td></tr>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Universal Plastic Cage</td><td><span class="type-tag t-mount">Plastic Cage</span></td><td class="r">300 – 600</td><td class="r">70 – 180</td><td class="r">200 – 500</td><td class="r margin-high">50–65%</td><td class="r qty-alloc">8</td><td class="r qty-alloc">1,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Aluminium Alloy Cage</td><td><span class="type-tag t-mount">Alloy Cage</span></td><td class="r">600 – 1,200</td><td class="r">220 – 480</td><td class="r">500 – 1,000</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">1,050</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Insulated Bottle Holder</td><td><span class="type-tag t-mount">Insulated Holder</span></td><td class="r">900 – 1,800</td><td class="r">350 – 750</td><td class="r">800 – 1,500</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">1,100</td></tr>
+        <tr><td class="m-sno">4</td><td>Frame Bag + Cage Combo</td><td><span class="type-tag t-combo">Frame Bag Combo</span></td><td class="r">3,000 – 5,000</td><td class="r">1,200 – 2,500</td><td class="r">2,500 – 4,500</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Bottle Holder — 13 units ordered</td><td class="r">13</td><td class="r">3,150</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── PRO SPEC ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Pro Spec</span>
+      <span class="bh-meta">Easy · Indian Accessories · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">6 models · 35–45% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">Easy — Indian Accessories</td></tr>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Easy Cruz</td><td><span class="type-tag t-hard">Throttle Cruise Lock</span></td><td class="r">800 – 1,500</td><td class="r">400 – 800</td><td class="r">700 – 1,300</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">1,800</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Easy Clutch</td><td><span class="type-tag t-hard">Clutch Lever Assist</span></td><td class="r">700 – 1,200</td><td class="r">350 – 650</td><td class="r">600 – 1,100</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">1,500</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Easy Mount</td><td><span class="type-tag t-mount">Handlebar Mount</span></td><td class="r">400 – 700</td><td class="r">200 – 400</td><td class="r">350 – 600</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">1,200</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Easy Ride</td><td><span class="type-tag t-hard">Throttle Wrist Rest</span></td><td class="r">400 – 700</td><td class="r">200 – 400</td><td class="r">350 – 600</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">1,200</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>Easy Park</td><td><span class="type-tag t-hard">Parking Stand Assist</span></td><td class="r">400 – 700</td><td class="r">200 – 400</td><td class="r">350 – 600</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">900</td></tr>
+        <tr class="row-alloc"><td class="m-sno">6</td><td>Easy Tag</td><td><span class="type-tag t-mount">FASTag Holder</span></td><td class="r">300 – 500</td><td class="r">80 – 160</td><td class="r">260 – 440</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">10</td><td class="r qty-alloc">1,200</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Pro Spec — 27 units ordered</td><td class="r">27</td><td class="r">7,800</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── GEAR RUBBER ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Gear Rubber</span>
+      <span class="bh-meta">Generic · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">5 models · 45–60% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">Generic</td></tr>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Standard Silicone</td><td><span class="type-tag t-strap">Silicone Gear Rubber</span></td><td class="r">150 – 250</td><td class="r">40 – 80</td><td class="r">120 – 200</td><td class="r margin-high">50–60%</td><td class="r qty-alloc">15</td><td class="r qty-alloc">900</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Closed Toe</td><td><span class="type-tag t-strap">Closed Toe Rubber</span></td><td class="r">150 – 300</td><td class="r">50 – 110</td><td class="r">120 – 250</td><td class="r margin-high">50–60%</td><td class="r qty-alloc">10</td><td class="r qty-alloc">800</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Carbon Pattern</td><td><span class="type-tag t-strap">Carbon Pattern Rubber</span></td><td class="r">250 – 400</td><td class="r">80 – 170</td><td class="r">200 – 350</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">8</td><td class="r qty-alloc">1,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Leather Look</td><td><span class="type-tag t-strap">Leather Look Rubber</span></td><td class="r">300 – 500</td><td class="r">110 – 230</td><td class="r">250 – 450</td><td class="r margin-high">45–55%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">850</td></tr>
+        <tr><td class="m-sno">5</td><td>Universal Clip-On Guard</td><td><span class="type-tag t-strap">Clip-On Protector</span></td><td class="r">400 – 650</td><td class="r">150 – 300</td><td class="r">350 – 550</td><td class="r margin-high">45–55%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Gear Rubber — 38 units ordered</td><td class="r">38</td><td class="r">3,550</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── KNUCKLE GUARDS ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Knuckle Guards</span>
+      <span class="bh-meta">Generic &amp; Branded · <span class="tier tier-mid">Budget – Mid</span></span>
+      <span class="bh-count">5 models · 35–50% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">Generic</td></tr>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Universal Plastic</td><td><span class="type-tag t-ce2">Plastic Knuckle Guard</span></td><td class="r">700 – 1,100</td><td class="r">280 – 520</td><td class="r">600 – 950</td><td class="r margin-high">40–50%</td><td class="r qty-alloc">5</td><td class="r qty-alloc">2,000</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Carbon-look</td><td><span class="type-tag t-ce2">Carbon Knuckle Guard</span></td><td class="r">1,200 – 2,100</td><td class="r">480 – 950</td><td class="r">1,000 – 1,800</td><td class="r margin-high">40–48%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">2,860</td></tr>
+        <tr class="row-alloc"><td class="m-sno">3</td><td>Aluminium Spine ADV</td><td><span class="type-tag t-ce2">Aluminium ADV Guard</span></td><td class="r">2,200 – 3,500</td><td class="r">900 – 1,600</td><td class="r">1,800 – 3,000</td><td class="r margin-high">38–45%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">3,750</td></tr>
+        <tr class="brand-sep"><td colspan="9">Acerbis</td></tr>
+        <tr class="row-alloc"><td class="m-sno">4</td><td>Acerbis Rally Style</td><td><span class="type-tag t-ce2">Rally Knuckle Guard</span></td><td class="r">3,500 – 5,000</td><td class="r">1,600 – 2,400</td><td class="r">3,000 – 4,500</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">4,000</td></tr>
+        <tr><td class="m-sno">5</td><td>Premium Aluminium Rally</td><td><span class="type-tag t-ce2">Premium Rally Guard</span></td><td class="r">5,500 – 8,000</td><td class="r">2,500 – 4,000</td><td class="r">5,000 – 7,000</td><td class="r margin-high">35–45%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Knuckle Guards — 14 units ordered</td><td class="r">14</td><td class="r">12,610</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── BALACLAVA ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Balaclava</span>
+      <span class="bh-meta">Generic · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">4 models · 40–50% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">Generic</td></tr>
+        <tr><td class="m-sno">1</td><td>Fleece Open-Face Balaclava</td><td><span class="type-tag t-baselyr">Fleece Balaclava</span></td><td class="r">200 – 350</td><td class="r">80 – 150</td><td class="r">150 – 300</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">2</td><td>Thermal Full-Face Balaclava</td><td><span class="type-tag t-baselyr">Thermal Balaclava</span></td><td class="r">300 – 500</td><td class="r">120 – 200</td><td class="r">250 – 450</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">3</td><td>Summer Mesh Balaclava</td><td><span class="type-tag t-baselyr">Mesh Balaclava</span></td><td class="r">200 – 350</td><td class="r">80 – 150</td><td class="r">150 – 300</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Windproof Balaclava</td><td><span class="type-tag t-baselyr">Windproof Balaclava</span></td><td class="r">400 – 700</td><td class="r">150 – 300</td><td class="r">350 – 600</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Balaclava — 0 units ordered</td><td class="r">0</td><td class="r">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── CHAIN MAINTENANCE KIT ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Chain Maintenance Kit</span>
+      <span class="bh-meta">Generic &amp; Branded · <span class="tier tier-budget">Budget</span></span>
+      <span class="bh-count">4 models · 40–50% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">Generic / Branded</td></tr>
+        <tr><td class="m-sno">1</td><td>Chain Cleaner Spray</td><td><span class="type-tag t-hard">Chain Cleaner</span></td><td class="r">400 – 600</td><td class="r">180 – 280</td><td class="r">350 – 550</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">2</td><td>Chain Lube Spray</td><td><span class="type-tag t-hard">Chain Lubricant</span></td><td class="r">450 – 700</td><td class="r">200 – 350</td><td class="r">400 – 650</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">3</td><td>Chain Brush Set</td><td><span class="type-tag t-hard">Chain Brush</span></td><td class="r">250 – 400</td><td class="r">100 – 180</td><td class="r">220 – 360</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Chain Maintenance Combo (Cleaner + Lube + Brush)</td><td><span class="type-tag t-hard">Chain Care Combo</span></td><td class="r">900 – 1,400</td><td class="r">450 – 700</td><td class="r">800 – 1,300</td><td class="r margin-high">40–50%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Chain Maintenance Kit — 0 units ordered</td><td class="r">0</td><td class="r">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── BASE LAYER ── -->
+  <div class="brand-block">
+    <div class="brand-header" onclick="toggleBrand(this)">
+      <span class="toggle-arrow">▼</span>
+      <span class="bh-name">Base Layer</span>
+      <span class="bh-meta">Rynox · ViaTerra · Solace · <span class="tier tier-mid">Budget – Mid</span></span>
+      <span class="bh-count">18 models · 28–45% margin</span>
+    </div>
+    <table class="models-table">
+      <colgroup><col class="m-no"><col class="m-model"><col class="m-type"><col class="m-mrp"><col class="m-dealer"><col class="m-sell"><col class="m-margin"><col class="m-qty"><col class="m-total"></colgroup>
+      <thead><tr><th class="m-sno">#</th><th>Model</th><th>Type</th><th class="r">MRP ₹</th><th class="r">Dealer Cost ₹</th><th class="r">Sell Price ₹</th><th class="r">Margin %</th><th class="r">Qty</th><th class="r">Total ₹</th></tr></thead>
+      <tbody>
+        <tr class="brand-sep"><td colspan="9">Rynox — India · Mid</td></tr>
+        <tr class="row-alloc"><td class="m-sno">1</td><td>Balaclava</td><td><span class="type-tag t-baselyr">Head Liner</span></td><td class="r">400 – 700</td><td class="r">230 – 450</td><td class="r">350 – 650</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">1,020</td></tr>
+        <tr class="row-alloc"><td class="m-sno">2</td><td>Neck Warmer</td><td><span class="type-tag t-baselyr">Neck Tube</span></td><td class="r">300 – 600</td><td class="r">180 – 380</td><td class="r">280 – 550</td><td class="r margin-high">35–45%</td><td class="r qty-alloc">2</td><td class="r qty-alloc">560</td></tr>
+        <tr><td class="m-sno">3</td><td>Base Layer Top</td><td><span class="type-tag t-baselyr">Base Layer</span></td><td class="r">1,000 – 1,600</td><td class="r">600 – 1,000</td><td class="r">900 – 1,500</td><td class="r margin-high">33–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">4</td><td>Base Layer Bottom</td><td><span class="type-tag t-baselyr">Base Layer</span></td><td class="r">1,000 – 1,500</td><td class="r">600 – 950</td><td class="r">900 – 1,400</td><td class="r margin-high">33–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-sep"><td colspan="9">ViaTerra — India · Budget</td></tr>
+        <tr class="row-alloc"><td class="m-sno">5</td><td>B100 Helmet Balaclava</td><td><span class="type-tag t-baselyr">Balaclava</span></td><td class="r">399</td><td class="r">230 – 290</td><td class="r">350 – 399</td><td class="r margin-high">28–42%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">780</td></tr>
+        <tr><td class="m-sno">6</td><td>B100 Winter Fleece Balaclava</td><td><span class="type-tag t-baselyr">Fleece Balaclava</span></td><td class="r">399</td><td class="r">230 – 290</td><td class="r">350 – 399</td><td class="r margin-high">28–42%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="row-alloc"><td class="m-sno">7</td><td>B100 Winter Fleece Neck Warmer</td><td><span class="type-tag t-baselyr">Neck Warmer</span></td><td class="r">299</td><td class="r">175 – 215</td><td class="r">270 – 299</td><td class="r margin-high">28–42%</td><td class="r qty-alloc">4</td><td class="r qty-alloc">780</td></tr>
+        <tr class="row-alloc"><td class="m-sno">8</td><td>B100 Base Layer Top</td><td><span class="type-tag t-baselyr">Base Layer</span></td><td class="r">999</td><td class="r">580 – 700</td><td class="r">899 – 999</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">1</td><td class="r qty-alloc">640</td></tr>
+        <tr><td class="m-sno">9</td><td>B100 Base Layer Bottom</td><td><span class="type-tag t-baselyr">Base Layer</span></td><td class="r">999</td><td class="r">580 – 700</td><td class="r">899 – 999</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">10</td><td>B100 Winter Fleece Base Layer</td><td><span class="type-tag t-baselyr">Fleece Thermal</span></td><td class="r">999</td><td class="r">580 – 700</td><td class="r">899 – 999</td><td class="r margin-high">30–40%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-sep"><td colspan="9">Solace — India · Mid</td></tr>
+        <tr class="row-alloc"><td class="m-sno">11</td><td>Balaclava (Cooling / UV)</td><td><span class="type-tag t-baselyr">Balaclava UV</span></td><td class="r">500 – 800</td><td class="r">300 – 520</td><td class="r">450 – 750</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">1,230</td></tr>
+        <tr class="row-alloc"><td class="m-sno">12</td><td>Neck Gaiter</td><td><span class="type-tag t-baselyr">Neck Warmer</span></td><td class="r">400 – 700</td><td class="r">240 – 450</td><td class="r">360 – 650</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">1,035</td></tr>
+        <tr class="row-alloc"><td class="m-sno">13</td><td>Arm Sleeves (UV / Cooling)</td><td><span class="type-tag t-baselyr">Cooling Accessory</span></td><td class="r">400 – 700</td><td class="r">240 – 450</td><td class="r">360 – 650</td><td class="r margin-high">30–40%</td><td class="r qty-alloc">3</td><td class="r qty-alloc">1,035</td></tr>
+        <tr><td class="m-sno">14</td><td>Thermal Accessory Liner</td><td><span class="type-tag t-baselyr">Insulated Liner</span></td><td class="r">800 – 1,400</td><td class="r">500 – 950</td><td class="r">720 – 1,300</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">15</td><td>Cooling Base Layer Top</td><td><span class="type-tag t-baselyr">Base Layer</span></td><td class="r">1,200 – 1,800</td><td class="r">750 – 1,150</td><td class="r">1,050 – 1,700</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">16</td><td>Cooling Base Layer Bottom</td><td><span class="type-tag t-baselyr">Base Layer</span></td><td class="r">1,200 – 1,700</td><td class="r">750 – 1,100</td><td class="r">1,050 – 1,600</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">17</td><td>Thermal Base Layer (Winter)</td><td><span class="type-tag t-baselyr">Thermal Base Layer</span></td><td class="r">1,500 – 2,500</td><td class="r">950 – 1,600</td><td class="r">1,300 – 2,300</td><td class="r margin-high">30–38%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr><td class="m-sno">18</td><td>Compression Base Layer Set</td><td><span class="type-tag t-baselyr">Compression Set</span></td><td class="r">2,200 – 3,200</td><td class="r">1,450 – 2,100</td><td class="r">2,000 – 3,000</td><td class="r margin-mid">28–35%</td><td class="r qty-zero">0</td><td class="r qty-zero">—</td></tr>
+        <tr class="brand-subtotal"><td class="m-sno"></td><td colspan="6">Base Layer — 22 units ordered</td><td class="r">22</td><td class="r">7,080</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div style="margin-top:16px;text-align:center;font-size:10px;color:#aaa;border-top:1px solid var(--border);padding-top:12px;">
+  RideSafe · Initial Order Catalog Build · November 2026
+</div>
+
+</main>
+
+<script>
+  function toggleCat(header) {
+    header.classList.toggle('is-collapsed');
+    const isNowCollapsed = header.classList.contains('is-collapsed');
+    // Hide/show every direct child of the category div that isn't the header
+    const siblings = header.parentNode.children;
+    for (let i = 0; i < siblings.length; i++) {
+      if (siblings[i] !== header) {
+        siblings[i].style.display = isNowCollapsed ? 'none' : '';
+      }
+    }
+  }
+
+  function toggleBrand(header) {
+    header.classList.toggle('is-collapsed');
+    const isNowCollapsed = header.classList.contains('is-collapsed');
+    // Hide/show every direct child of the brand-block that isn't the header
+    const siblings = header.parentNode.children;
+    for (let i = 0; i < siblings.length; i++) {
+      if (siblings[i] !== header) {
+        siblings[i].style.display = isNowCollapsed ? 'none' : '';
+      }
+    }
+  }
+  function toggleAll(btn) {
+    const collapsing = btn.textContent === 'Collapse All';
+    document.querySelectorAll('.cat-header').forEach(h => {
+      const collapsed = h.classList.contains('is-collapsed');
+      if (collapsing && !collapsed) toggleCat(h);
+      if (!collapsing && collapsed) toggleCat(h);
+    });
+    btn.textContent = collapsing ? 'Expand All' : 'Collapse All';
+  }
+  function populateBrandTotals() {
+    document.querySelectorAll('.brand-block').forEach(block => {
+      const header = block.querySelector('.brand-header');
+      const subtotalRow = block.querySelector('tr.brand-subtotal');
+      if (!header || !subtotalRow) return;
+      const cells = subtotalRow.querySelectorAll('td');
+      const qty   = cells[cells.length - 2].textContent.trim();
+      const total = cells[cells.length - 1].textContent.trim();
+      if (!qty || qty === '0' || total === '—') return;
+      const badge = document.createElement('span');
+      badge.className = 'bh-alloc';
+      badge.textContent = qty + ' units · ₹' + total;
+      header.appendChild(badge);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    populateBrandTotals();
+    // Collapse all brands by default; categories stay expanded
+    document.querySelectorAll('.brand-header').forEach(h => toggleBrand(h));
+  });
+</script>
+</body>
+</html>
